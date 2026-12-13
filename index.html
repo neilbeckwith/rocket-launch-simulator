@@ -444,6 +444,7 @@ function drawScene(){
   }
   ctx.globalAlpha = 1;
   // altitude lines
+  const altLabels = [];
   ctx.font = "12px system-ui"; ctx.textAlign = "left";
   const lines = [[0,"Sea level"],[50000,"50 km"],[100000,"Kármán line 100 km"],
                  [200000,"200 km"],[p.targetKm*1000,"Target " + p.targetKm + " km"]];
@@ -454,8 +455,10 @@ function drawScene(){
     ctx.setLineDash(h === 0 ? [] : [6,5]);
     ctx.beginPath(); ctx.moveTo(60, Y(h)); ctx.lineTo(W-16, Y(h)); ctx.stroke();
     ctx.setLineDash([]);
-    ctx.fillStyle = "rgba(232,236,246,0.9)";
-    ctx.fillText(lab, 64, Y(h) - 4);
+    // Labels are drawn after the rocket (below) so the vehicle and its
+    // plume can never cover them; the sea-level label also sits clear
+    // of the pad and tower.
+    altLabels.push([lab, h === 0 ? 150 : 64, Y(h) - 4]);
   }
   // ground and pad
   ctx.fillStyle = "#2e4a2e"; ctx.fillRect(0, Y(0), W, H - Y(0));
@@ -480,10 +483,14 @@ function drawScene(){
   // rocket
   const cur = sampleAt(animT);
   const rx = X(cur.down), ry = Y(cur.h);
+  // Nothing of the vehicle or plume is drawn below sea level.
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0, 0, W, Y(0)); ctx.clip();
   ctx.save();
   ctx.translate(rx, ry);
   ctx.rotate(Math.PI/2 - cur.theta);
-  if(cur.thrust > 0){
+  // No flame before ignition (T+0 / after Reset) or outside a burn phase.
+  if(animT > 0 && cur.thrust > 0 && (cur.phase === 1 || cur.phase === 3)){
     const flick = 1 + 0.18*Math.sin(animT*37);
     const plume = (26 + 44*Math.min(cur.thrust/ (p.thrust), 1)) * flick;
     const pg = ctx.createLinearGradient(0, 14, 0, 14 + plume);
@@ -506,6 +513,17 @@ function drawScene(){
   ctx.fillStyle = "#274b7a";
   ctx.beginPath(); ctx.arc(0, -12, 3.2, 0, 2*Math.PI); ctx.fill();
   ctx.restore();
+  ctx.restore();
+  // Exact position marker: the icon is centred on (rx, ry), which uses
+  // the same linear Y(h) mapping as the altitude lines, so the marker
+  // tracks the markers even though the icon extends above and below it.
+  ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "rgba(2,4,12,0.85)"; ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.arc(rx, ry, 3, 0, 2*Math.PI); ctx.fill(); ctx.stroke();
+  // altitude labels last, with a dark outline, fully readable
+  ctx.font = "12px system-ui"; ctx.textAlign = "left";
+  ctx.lineWidth = 3; ctx.strokeStyle = "rgba(2,4,12,0.75)";
+  ctx.fillStyle = "rgba(232,236,246,0.95)";
+  for(const [lab, lx, ly] of altLabels){ ctx.strokeText(lab, lx, ly); ctx.fillText(lab, lx, ly); }
   // readouts
   ctx.fillStyle = "rgba(232,236,246,0.95)";
   ctx.font = "600 14px system-ui";
@@ -524,7 +542,7 @@ function drawChart(){
   const tMax = Math.max(a[a.length-1].t, 60);
   const hMax = Math.max(...a.map(s => s.h), 100000) * 1.08;
   const vMax = Math.max(...a.map(s => s.v), 1000) * 1.08;
-  const L = 64, R = W-64, T = 18, B = H-40;
+  const L = 76, R = W-76, T = 36, B = H-40;
   const X = t => L + (R-L)*t/tMax;
   ctx.strokeStyle = "rgba(255,255,255,0.18)"; ctx.lineWidth = 1;
   ctx.font = "12px system-ui";

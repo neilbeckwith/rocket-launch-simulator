@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rocket Launch Simulator</title>
+<style>
+  :root{--bg:#0b1020;--panel:#141b31;--panel2:#1a2340;--text:#e8ecf6;--muted:#9fb0d0;--accent:#ffb454;--accent2:#5ec8ff;--good:#4ade80;--bad:#f87171;--warn:#facc15;--border:#2a3760}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.45}
+  header{padding:18px 16px 6px;max-width:1180px;margin:0 auto}
+  h1{margin:0 0 4px;font-size:1.7rem}
+  .sub{color:var(--muted);margin:0 0 8px}
+  .disclaimer{background:#2a2113;border:1px solid #6b5518;color:#f5d98b;border-radius:10px;padding:10px 14px;font-size:.92rem}
+  main{max-width:1180px;margin:0 auto;padding:12px 16px 40px;display:grid;grid-template-columns:1fr;gap:16px}
+  @media(min-width:900px){main{grid-template-columns:1.25fr 1fr}.wide{grid-column:1/-1}}
+  section{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px}
+  h2{margin:2px 0 10px;font-size:1.12rem}
+  h3{margin:14px 0 6px;font-size:1rem;color:var(--accent2)}
+  canvas{width:100%;height:auto;display:block;border-radius:10px;background:#060a18}
+  .controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+  button{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px 14px;font-size:.95rem;cursor:pointer}
+  button:hover{border-color:var(--accent2)}
+  button.primary{background:#7c4a12;border-color:var(--accent)}
+  select{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font-size:.95rem;width:100%}
+  .verdict{margin-top:10px;padding:12px 14px;border-radius:10px;font-weight:600;border:1px solid var(--border)}
+  .verdict.good{background:#0f2c1a;border-color:var(--good);color:#bbf7d0}
+  .verdict.bad{background:#33151a;border-color:var(--bad);color:#fecaca}
+  .verdict.warn{background:#332a0d;border-color:var(--warn);color:#fef08a}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .tile{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:10px;cursor:pointer;text-align:left;width:100%}
+  .tile .k{color:var(--muted);font-size:.8rem;display:block}
+  .tile .v{font-size:1.18rem;font-weight:700;display:block;margin-top:2px}
+  .tile .u{color:var(--muted);font-size:.8rem}
+  .note{display:none;background:#0e1530;border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-top:8px;font-size:.92rem;color:#d5def5}
+  .note.open{display:block}
+  .slider-row{margin:12px 0}
+  .slider-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .slider-head label{font-weight:600}
+  .slider-head .val{color:var(--accent);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .info-btn{padding:2px 9px;font-size:.8rem;border-radius:20px}
+  input[type=range]{width:100%;accent-color:var(--accent);height:28px}
+  .range-lab{display:flex;justify-content:space-between;color:var(--muted);font-size:.78rem;margin-top:-4px}
+  .eq{background:#0e1530;border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-family:Georgia,serif;overflow-x:auto;margin:8px 0}
+  p{margin:8px 0}
+  .refs p{margin:6px 0 6px 1.4em;text-indent:-1.4em;font-size:.93rem}
+  .small{color:var(--muted);font-size:.88rem}
+  .clock{font-variant-numeric:tabular-nums;color:var(--accent2);font-weight:700}
+</style>
+</head>
+<body>
+<header>
+  <h1>Rocket Launch Simulator</h1>
+  <p class="sub">An illustrative, interactive model of an orbital rocket launch: propulsion chemistry, vehicle masses, gravity turn, drag, and orbit insertion.</p>
+  <div class="disclaimer"><strong>Educational model only.</strong> This simulator is for learning how the variables interact. It is not a design, guidance, or flight tool, and its simplifications are stated in the model section below.</div>
+</header>
+<main>
+  <section>
+    <h2>The flight</h2>
+    <canvas id="scene" width="880" height="560" aria-label="Animated launch scene"></canvas>
+    <div class="controls">
+      <button id="playBtn" class="primary">▶ Launch</button>
+      <button id="resetBtn">Reset</button>
+      <label>Speed
+        <select id="speedSel" style="width:auto">
+          <option value="5">5×</option>
+          <option value="20" selected>20×</option>
+          <option value="60">60×</option>
+          <option value="150">150×</option>
+        </select>
+      </label>
+      <span class="clock" id="clock">T+0 s</span>
+      <span class="small" id="phaseLab"></span>
+    </div>
+    <div class="verdict" id="verdict"></div>
+    <h3>Altitude and velocity against time</h3>
+    <canvas id="chart" width="880" height="330" aria-label="Altitude and velocity chart"></canvas>
+    <p class="small">Orange: altitude (km, left axis). Blue: speed (km/s, right axis). The marker follows the animation. The full curves recompute whenever a slider moves, because the flight is integrated live from the equations below.</p>
+  </section>
+
+  <section>
+    <h2>Flight outcomes</h2>
+    <p class="small">Tap any tile for an explanation with the live numbers behind it.</p>
+    <div class="tiles" id="tiles"></div>
+    <div class="note" id="tileNote"></div>
+
+    <h3>Chemistry and propulsion</h3>
+    <div class="slider-row">
+      <div class="slider-head"><label for="propSel">Propellant combination</label></div>
+      <select id="propSel">
+        <option value="rp1" selected>LOX / RP-1 (kerosene)</option>
+        <option value="lh2">LOX / LH2 (hydrogen)</option>
+        <option value="ch4">LOX / CH4 (methane)</option>
+        <option value="apcp">Solid APCP (ammonium perchlorate composite)</option>
+      </select>
+      <div class="note" id="propNote"></div>
+    </div>
+    <div id="slidersChem"></div>
+
+    <h3>Vehicle</h3>
+    <div id="slidersVehicle"></div>
+
+    <h3>Flight and environment</h3>
+    <div id="slidersFlight"></div>
+  </section>
+
+  <section class="wide">
+    <h2>The model, stated plainly</h2>
+    <p>The vehicle is a single equivalent stage. Real orbital launchers drop stages to shed dry mass; here that benefit is folded into the dry mass slider, which is the model's largest simplification. The flight is integrated in two dimensions around a spherical Earth with a fourth-order Runge–Kutta integrator at a 0.25 s time step. Steering follows a gravity turn: vertical liftoff, a pitch kick, then a pitch programme that bends the thrust direction toward horizontal as altitude grows, limited by an angle-of-attack allowance that widens above the thick atmosphere. The engine throttles to cap acceleration at 5 <em>g</em> (illustrative). Main engine cutoff occurs when the predicted apogee reaches the target altitude; the vehicle then coasts to apogee and burns horizontally to circularize, cutting off when perigee reaches 95% of the target. A solid APCP motor cannot throttle, shut down, or restart, so it burns to depletion in one burn with no circularization; its thrust follows a simple regressive grain profile, falling as propellant is consumed (illustrative).</p>
+    <div class="eq">Δv = I<sub>sp</sub> · g<sub>0</sub> · ln(m<sub>0</sub> / m<sub>f</sub>) &nbsp;&nbsp;(Tsiolkovsky rocket equation)</div>
+    <div class="eq">ṁ = F / (I<sub>sp</sub> · g<sub>0</sub>), &nbsp; exhaust velocity v<sub>e</sub> = I<sub>sp</sub> · g<sub>0</sub>, &nbsp; g<sub>0</sub> = 9.80665 m/s²</div>
+    <div class="eq">g(h) = μ / (R<sub>E</sub> + h)², &nbsp; μ = 3.986 × 10<sup>14</sup> m³/s², &nbsp; R<sub>E</sub> = 6,371 km</div>
+    <div class="eq">ρ(h) = 1.225 · e<sup>−h/H</sup> kg/m³, &nbsp; H = 8.5 km; &nbsp;&nbsp; drag D = ½ ρ v<sub>rel</sub>² C<sub>d</sub> A</div>
+    <div class="eq">Circular orbit speed v<sub>circ</sub> = √(μ / (R<sub>E</sub> + h)); &nbsp; gravity loss = ∫ g sin γ dt; &nbsp; drag loss = ∫ (D/m) dt</div>
+    <p>Specific impulse ranges by propellant combination follow the values compiled in Sutton and Biblarz (2017) and Humble et al. (1995): LOX/RP-1 about 300–350 s in vacuum, LOX/CH<sub>4</sub> about 340–380 s, LOX/LH<sub>2</sub> about 420–465 s, and solid APCP about 250–295 s. The slider value is treated as the flight-average specific impulse, which folds sea-level and vacuum performance into one number (illustrative). Mixture ratio moves effective specific impulse along a shallow parabola peaking at the combination's typical oxidizer-to-fuel ratio (RP-1 about 2.6, CH<sub>4</sub> about 3.5, LH<sub>2</sub> about 6.0); the parabola's width is an illustrative assumption, because the real optimum depends on chamber pressure and nozzle expansion.</p>
+    <p>Reaching low Earth orbit takes roughly 9.4 km/s of delta-v: about 7.8 km/s of orbital speed plus gravity, drag, and steering losses (Wertz et al., 2011). The Kármán line at 100 km is the conventional boundary of space (Fédération Aéronautique Internationale, n.d.). The exponential atmosphere with an 8.5 km scale height is a standard approximation to the U.S. Standard Atmosphere (National Oceanic and Atmospheric Administration et al., 1976). Earth rotation, launch-site latitude, thrust vector losses beyond the steering programme, nozzle expansion changes with altitude, and propellant residuals are not modelled. The structural warning threshold of 60 kPa dynamic pressure is illustrative; real limits are vehicle-specific.</p>
+  </section>
+
+  <section class="wide refs">
+    <h2>Sources</h2>
+    <p>Fédération Aéronautique Internationale. (n.d.). <em>The Kármán line</em>. https://www.fai.org/page/karman-line</p>
+    <p>Humble, R. W., Henry, G. N., &amp; Larson, W. J. (1995). <em>Space propulsion analysis and design</em>. McGraw-Hill.</p>
+    <p>National Oceanic and Atmospheric Administration, National Aeronautics and Space Administration, &amp; United States Air Force. (1976). <em>U.S. standard atmosphere, 1976</em> (NOAA-S/T 76-1562). U.S. Government Printing Office.</p>
+    <p>Sutton, G. P., &amp; Biblarz, O. (2017). <em>Rocket propulsion elements</em> (9th ed.). Wiley.</p>
+    <p>Wertz, J. R., Everett, D. F., &amp; Puschell, J. J. (Eds.). (2011). <em>Space mission engineering: The new SMAD</em>. Microcosm Press.</p>
+  </section>
+</main>
+
+<script>
+"use strict";
+/* MODEL START */
+const MU = 3.986004418e14, RE = 6371000, G0 = 9.80665;
+const PROPELLANTS = {
+  rp1:  {name:"LOX / RP-1", ispMin:300, ispMax:350, ispDef:335, mrOpt:2.6, mrMin:1.8, mrMax:3.4, solid:false,
+         note:"Kerosene and liquid oxygen: dense, storable fuel, moderate specific impulse. The workhorse first-stage combination (Sutton & Biblarz, 2017)."},
+  lh2:  {name:"LOX / LH2", ispMin:420, ispMax:465, ispDef:445, mrOpt:6.0, mrMin:4.0, mrMax:8.0, solid:false,
+         note:"Hydrogen and liquid oxygen: the highest specific impulse of any chemical combination, but hydrogen is bulky and deeply cryogenic (Sutton & Biblarz, 2017)."},
+  ch4:  {name:"LOX / CH4", ispMin:340, ispMax:380, ispDef:360, mrOpt:3.5, mrMin:2.5, mrMax:4.5, solid:false,
+         note:"Methane and liquid oxygen: between kerosene and hydrogen in performance, clean burning, and a candidate for propellant made on Mars (Humble et al., 1995)."},
+  apcp: {name:"Solid APCP", ispMin:250, ispMax:295, ispDef:270, mrOpt:null, mrMin:0, mrMax:0, solid:true,
+         note:"Ammonium perchlorate composite propellant: oxidizer, aluminium fuel, and binder cast into the motor case. Simple and dense, but once lit it cannot throttle, shut down, or restart, so this model gives it one burn to depletion and no circularization burn (Sutton & Biblarz, 2017)."}
+};
+function effectiveIsp(p){
+  const c = PROPELLANTS[p.prop];
+  if(c.solid || c.mrOpt === null) return p.isp;
+  const frac = (p.mr - c.mrOpt) / c.mrOpt;
+  return p.isp * (1 - 0.55 * frac * frac);
+}
+function deltaVCapability(p){
+  const m0 = p.dry + p.payload + p.propellant;
+  return effectiveIsp(p) * G0 * Math.log(m0 / (p.dry + p.payload));
+}
+function orbitElements(x, y, vx, vy){
+  const r = Math.hypot(x, y), v2 = vx*vx + vy*vy;
+  const en = v2/2 - MU/r;
+  if(en >= 0) return {perigee: Infinity, apogee: Infinity};
+  const a = -MU/(2*en), hang = x*vy - y*vx;
+  const e = Math.sqrt(Math.max(0, 1 + 2*en*hang*hang/(MU*MU)));
+  return {perigee: a*(1-e) - RE, apogee: a*(1+e) - RE};
+}
+function simulate(p){
+  const c = PROPELLANTS[p.prop];
+  const isp = effectiveIsp(p);
+  const mDry = p.dry + p.payload;
+  const m0 = mDry + p.propellant;
+  const target = p.targetKm * 1000;
+  const twr = p.thrust / (m0 * G0);
+  const summary = {twr, ispEff: isp, dvCap: deltaVCapability(p),
+    vCirc: Math.sqrt(MU/(RE + target)), maxQ: 0, maxQAlt: 0, peakG: 0,
+    gravityLoss: 0, dragLoss: 0, meco: null, circStart: null, insertion: null,
+    burnout: null, perigee: null, apogee: null, propLeft: p.propellant,
+    verdict: "", verdictClass: "bad", reason: ""};
+  const samples = [];
+  if(twr <= 1){
+    summary.verdict = "Cannot lift off";
+    summary.reason = "Thrust-to-weight ratio is " + twr.toFixed(2) + ", at or below 1, so thrust does not exceed weight.";
+    samples.push({t:0, x:0, y:RE, vx:0, vy:0, m:m0, h:0, v:0, down:0, thrust:0, theta:Math.PI/2, phase:0});
+    return {samples, summary};
+  }
+  let s = [0, RE, 0, 0, m0], t = 0;
+  const dt = 0.25;
+  let phase = 1; // 1 main burn, 2 coast, 3 circularize, 4 done
+  function deriv(s, t){
+    const [x, y, vx, vy, m] = s;
+    const r = Math.hypot(x, y), h = r - RE;
+    const gx = -MU*x/(r*r*r), gy = -MU*y/(r*r*r);
+    const ux = x/r, uy = y/r, ex = uy, ey = -ux;
+    const rho = 1.225 * Math.exp(-Math.max(h, 0)/8500);
+    const w = p.wind * Math.exp(-Math.max(h, 0)/10000);
+    const rvx = vx - w*ex, rvy = vy - w*ey;
+    const vrel = Math.hypot(rvx, rvy);
+    const dragK = 0.5 * rho * vrel * p.cd * p.area / m;
+    let ax = gx - dragK*rvx, ay = gy - dragK*rvy, dm = 0, T = 0, theta = Math.PI/2;
+    const burning = (phase === 1 || phase === 3) && m > mDry + 1;
+    if(burning){
+      T = c.solid ? p.thrust * (0.35 + 0.65*Math.max(m - mDry, 0)/p.propellant) : Math.min(p.thrust, 5 * G0 * m);
+      const v = Math.hypot(vx, vy);
+      const gamma = v > 1 ? Math.atan2(vx*ux + vy*uy, vx*ex + vy*ey) : Math.PI/2;
+      if(phase === 3){
+        theta = 0;
+      } else if(h < 400 || v < 80){
+        theta = Math.PI/2;
+      } else if(v < 400){
+        theta = 68 * Math.PI/180;
+      } else {
+        const gammaDes = 25*Math.PI/180 * Math.pow(Math.max(0, (target - h)/target), 1.5);
+        const aoa = (5 + 25*Math.min(Math.max(h/80000, 0), 1)) * p.aggr * Math.PI/180;
+        theta = Math.min(Math.max(gammaDes, gamma - aoa), gamma + 8*Math.PI/180);
+        theta = Math.max(theta, 75*Math.PI/180 * Math.exp(-Math.max(h, 0)*p.aggr/30000));
+      }
+      const tx = Math.cos(theta)*ex + Math.sin(theta)*ux;
+      const ty = Math.cos(theta)*ey + Math.sin(theta)*uy;
+      ax += T/m*tx; ay += T/m*ty;
+      dm = -T/(isp*G0);
+    }
+    return {d:[vx, vy, ax, ay, dm], rho, vrel, h, T, theta};
+  }
+  let endT = null;
+  while(t < 2400){
+    const [x, y, vx, vy, m] = s;
+    const r = Math.hypot(x, y), h = r - RE;
+    const ux = x/r, uy = y/r;
+    const vup = vx*ux + vy*uy, v = Math.hypot(vx, vy);
+    const orb = orbitElements(x, y, vx, vy);
+    if(!c.solid){
+      if(phase === 1 && t > 60 && orb.apogee >= target){
+        phase = 2; summary.meco = {t, h, v, propLeft: m - mDry};
+      } else if(phase === 2 && vup <= 0 && h > 80000){
+        phase = 3; summary.circStart = {t, h, v};
+      } else if(phase === 3 && orb.perigee >= 0.95*target){
+        phase = 4; summary.insertion = {t, h, v, propLeft: m - mDry}; endT = t;
+      }
+    }
+    if((phase === 1 || phase === 3) && m <= mDry + 1 && !summary.burnout){
+      summary.burnout = {t, h, v}; phase = 4; endT = t;
+    }
+    const cur = deriv(s, t);
+    const q = 0.5 * cur.rho * cur.vrel * cur.vrel;
+    if(q > summary.maxQ){ summary.maxQ = q; summary.maxQAlt = h; }
+    if(cur.T > 0){
+      if(v > 1) summary.gravityLoss += (MU/(r*r)) * (vup/v) * dt;
+      summary.dragLoss += 0.5 * cur.rho * cur.vrel * p.cd * p.area / m * cur.vrel * dt;
+      summary.peakG = Math.max(summary.peakG, cur.T/m/G0);
+    }
+    if(samples.length === 0 || t - samples[samples.length-1].t >= 1){
+      samples.push({t, x, y, vx, vy, m, h, v,
+        down: RE * Math.atan2(x, y), thrust: cur.T, theta: cur.theta, phase});
+    }
+    const f = (ss, tt) => deriv(ss, tt).d;
+    const k1 = f(s, t);
+    const s2 = s.map((val, i) => val + k1[i]*dt/2), k2 = f(s2, t + dt/2);
+    const s3 = s.map((val, i) => val + k2[i]*dt/2), k3 = f(s3, t + dt/2);
+    const s4 = s.map((val, i) => val + k3[i]*dt),   k4 = f(s4, t + dt);
+    s = s.map((val, i) => val + dt/6*(k1[i] + 2*k2[i] + 2*k3[i] + k4[i]));
+    t += dt;
+    const hNow = Math.hypot(s[0], s[1]) - RE;
+    if(hNow < -1000 && t > 10){ endT = t; break; }
+    if(endT !== null && t > endT + 60) break;
+    if(c.solid && summary.burnout && t > summary.burnout.t + 300) break;
+  }
+  const orb = orbitElements(s[0], s[1], s[2], s[3]);
+  summary.perigee = orb.perigee; summary.apogee = orb.apogee;
+  summary.propLeft = Math.max(0, s[4] - mDry);
+  summary.dvRequired = summary.vCirc + summary.gravityLoss + summary.dragLoss;
+  const reached = summary.insertion !== null ||
+    (summary.perigee >= 0.9*target && summary.perigee > 120000);
+  if(reached){
+    summary.verdict = "Reaches orbit";
+    summary.verdictClass = summary.maxQ > 60000 ? "warn" : "good";
+    summary.reason = "Achieved orbit about " + Math.round(summary.perigee/1000) + " × " +
+      Math.round(summary.apogee/1000) + " km against a " + p.targetKm + " km target, with " +
+      Math.round(summary.propLeft).toLocaleString("en-CA") + " kg of propellant remaining." +
+      (summary.maxQ > 60000 ? " Structural warning: max-Q of " + (summary.maxQ/1000).toFixed(0) +
+        " kPa exceeds the illustrative 60 kPa limit." : "");
+  } else {
+    summary.verdict = "Falls short of orbit";
+    summary.verdictClass = summary.maxQ > 60000 ? "warn" : "bad";
+    if(c.solid){
+      summary.reason = "The solid motor burned to depletion in one burn with no shutdown or circularization. Perigee ends near " +
+        Math.round(summary.perigee/1000) + " km, below the " + p.targetKm + " km target.";
+    } else if(summary.burnout){
+      summary.reason = "Propellant ran out before circularization finished. Perigee ends near " +
+        Math.round(summary.perigee/1000) + " km against a " + p.targetKm + " km target. Add propellant or specific impulse, or shed payload or dry mass.";
+    } else {
+      summary.reason = "Perigee ends near " + Math.round(summary.perigee/1000) +
+        " km, below the " + p.targetKm + " km target.";
+    }
+    if(summary.maxQ > 60000){
+      summary.reason += " Structural warning: max-Q of " + (summary.maxQ/1000).toFixed(0) +
+        " kPa exceeds the illustrative 60 kPa limit.";
+    }
+  }
+  return {samples, summary};
+}
+/* MODEL END */
+
+const SLIDERS = [
+  {id:"isp", group:"Chem", label:"Specific impulse", unit:"s", min:300, max:350, step:1, def:335,
+   note:p=>`Exhaust velocity is specific impulse times standard gravity: currently ${Math.round(effectiveIsp(p)*9.80665).toLocaleString("en-CA")} m/s after the mixture-ratio effect. Higher specific impulse means more delta-v from every kilogram of propellant (Sutton & Biblarz, 2017).`},
+  {id:"mr", group:"Chem", label:"Mixture ratio (oxidizer:fuel)", unit:"", min:1.8, max:3.4, step:0.05, def:2.6,
+   note:p=>{const c=PROPELLANTS[p.prop]; return c.solid?"A solid motor's mixture is cast into the grain and cannot be adjusted in flight.":`Effective specific impulse peaks near the typical ratio of ${c.mrOpt} for ${c.name} and falls off on either side in this model. The falloff width is illustrative.`;}},
+  {id:"thrust", group:"Chem", label:"Engine thrust", unit:"kN", min:500, max:5000, step:50, def:2300,
+   note:p=>`Liftoff thrust-to-weight ratio is currently ${sim.summary.twr.toFixed(2)}. Typical orbital launchers lift off between about 1.2 and 1.6: higher thrust cuts gravity loss but raises max-Q and peak acceleration.`},
+  {id:"payload", group:"Vehicle", label:"Payload mass", unit:"kg", min:100, max:20000, step:100, def:2000,
+   note:p=>`Payload is mass carried to orbit that produces no thrust. At ${p.payload.toLocaleString("en-CA")} kg it is ${(100*p.payload/(p.dry+p.payload+p.propellant)).toFixed(1)}% of liftoff mass.`},
+  {id:"propellant", group:"Vehicle", label:"Propellant mass", unit:"kg", min:20000, max:300000, step:2000, def:140000,
+   note:p=>`Propellant is ${(100*p.propellant/(p.dry+p.payload+p.propellant)).toFixed(0)}% of liftoff mass. Orbit demands roughly 90% propellant by mass, which is the rocket equation's central difficulty.`},
+  {id:"dry", group:"Vehicle", label:"Dry (structure) mass", unit:"kg", min:2000, max:30000, step:250, def:6000,
+   note:p=>`Tanks, engines, and structure. Mass ratio is currently ${((p.dry+p.payload+p.propellant)/(p.dry+p.payload)).toFixed(1)} to 1. Staging exists to shed dry mass partway up; here it is folded into this one number.`},
+  {id:"cd", group:"Vehicle", label:"Drag coefficient", unit:"", min:0.1, max:1.0, step:0.02, def:0.3,
+   note:p=>`Drag loss on this flight is ${Math.round(sim.summary.dragLoss)} m/s of delta-v. A blunt vehicle or a steep, fast climb through thick air raises it.`},
+  {id:"area", group:"Vehicle", label:"Frontal area", unit:"m²", min:2, max:30, step:0.2, def:10.2,
+   note:p=>`Cross-sectional area facing the airflow, about a ${(2*Math.sqrt(p.area/Math.PI)).toFixed(1)} m diameter vehicle. Drag scales directly with this area.`},
+  {id:"aggr", group:"Flight", label:"Gravity-turn aggressiveness", unit:"×", min:0.4, max:2.2, step:0.05, def:1.0,
+   note:p=>`How hard the pitch programme bends toward horizontal. Too gentle wastes delta-v fighting gravity; too aggressive turns in thick air and pays drag and max-Q. Gravity loss on this flight is ${Math.round(sim.summary.gravityLoss)} m/s.`},
+  {id:"targetKm", group:"Flight", label:"Target orbit altitude", unit:"km", min:150, max:1000, step:10, def:300,
+   note:p=>`Circular speed at ${p.targetKm} km is ${(sim.summary.vCirc/1000).toFixed(2)} km/s. Higher targets need more energy and a longer coast to apogee.`},
+  {id:"wind", group:"Flight", label:"Wind speed (eastward)", unit:"m/s", min:-30, max:30, step:1, def:0,
+   note:p=>`Wind changes the airspeed the vehicle feels, so it moves drag and max-Q slightly. It does not change the inertial trajectory directly. Current max-Q is ${(sim.summary.maxQ/1000).toFixed(0)} kPa.`}
+];
+const params = {prop:"rp1"};
+SLIDERS.forEach(s => params[s.id] = s.def);
+params.thrust = params.thrust * 1000; // store newtons internally after slider build
+
+let sim = null, animT = 0, playing = false, lastFrame = null;
+
+function fmt(n, d=0){ return n.toLocaleString("en-CA", {minimumFractionDigits:d, maximumFractionDigits:d}); }
+function currentParams(){
+  const p = {...params};
+  p.thrust = sliderEls.thrust.value * 1000;
+  return p;
+}
+const sliderEls = {};
+function buildSliders(){
+  for(const s of SLIDERS){
+    const wrap = document.createElement("div");
+    wrap.className = "slider-row";
+    wrap.innerHTML = `<div class="slider-head"><label for="sl-${s.id}">${s.label}</label>
+      <span><span class="val" id="val-${s.id}"></span>
+      <button class="info-btn" id="info-${s.id}" aria-label="About ${s.label}">?</button></span></div>
+      <input type="range" id="sl-${s.id}" min="${s.min}" max="${s.max}" step="${s.step}" value="${s.def}">
+      <div class="range-lab"><span>${s.min} ${s.unit}</span><span>${s.max} ${s.unit}</span></div>
+      <div class="note" id="note-${s.id}"></div>`;
+    document.getElementById("sliders" + s.group).appendChild(wrap);
+    const el = wrap.querySelector("input");
+    sliderEls[s.id] = el;
+    el.addEventListener("input", () => { params[s.id] = parseFloat(el.value); refresh(); });
+    wrap.querySelector(".info-btn").addEventListener("click", () => {
+      const note = document.getElementById("note-" + s.id);
+      note.textContent = s.note(currentParams());
+      note.classList.toggle("open");
+    });
+  }
+}
+function updateSliderLabels(){
+  for(const s of SLIDERS){
+    const v = parseFloat(sliderEls[s.id].value);
+    document.getElementById("val-" + s.id).textContent =
+      (s.step < 1 ? v.toFixed(2) : fmt(v)) + (s.unit ? " " + s.unit : "");
+  }
+}
+const TILES = [
+  {k:"Liftoff thrust-to-weight", v:s=>s.twr.toFixed(2), u:"",
+   note:(p,s)=>`Thrust divided by liftoff weight. At ${s.twr.toFixed(2)} the vehicle ${s.twr>1?"lifts off":"cannot lift off"}. Below about 1.2, gravity loss grows quickly; far above 1.6, max-Q and acceleration loads grow.`},
+  {k:"Delta-v capability", v:s=>fmt(s.dvCap)+" m/s", u:"",
+   note:(p,s)=>`From the rocket equation with effective specific impulse ${s.ispEff.toFixed(0)} s and the current masses. This is the total velocity change the propellant can deliver in vacuum with no losses.`},
+  {k:"Delta-v required", v:s=>fmt(s.dvRequired||0)+" m/s", u:"",
+   note:(p,s)=>`Circular speed at the target (${fmt(s.vCirc)} m/s) plus this flight's gravity loss (${fmt(s.gravityLoss)} m/s) and drag loss (${fmt(s.dragLoss)} m/s). Capability must exceed this with margin.`},
+  {k:"Max-Q", v:s=>(s.maxQ/1000).toFixed(0)+" kPa", u:"",
+   note:(p,s)=>`Peak dynamic pressure, at ${fmt(s.maxQAlt/1000)} km altitude, where speed is already high but air is still thick. The illustrative structural warning threshold here is 60 kPa.`},
+  {k:"Peak acceleration", v:s=>s.peakG.toFixed(1)+" g", u:"",
+   note:(p,s)=>`Highest thrust acceleration felt. Liquid engines throttle to cap it at 5 g in this model; a solid motor cannot throttle, so its peak arrives near burnout as mass falls.`},
+  {k:"Main cutoff / burnout", v:s=>{const e=s.insertion||s.burnout||s.meco; return e?("T+"+fmt(e.t)+" s"):"n/a";}, u:"",
+   note:(p,s)=>s.meco?`Main engine cutoff at T+${fmt(s.meco.t)} s, ${fmt(s.meco.h/1000)} km altitude, ${fmt(s.meco.v)} m/s, when predicted apogee reached the target. Then a coast and a circularization burn.`:"The burn ended without a planned cutoff, which means propellant ran out or the motor burned to depletion."},
+  {k:"Achieved orbit", v:s=>s.perigee===null?"n/a":(fmt(Math.max(s.perigee,0)/1000)+" × "+fmt(Math.max(s.apogee,0)/1000)+" km"), u:"",
+   note:(p,s)=>`Perigee by apogee of the final orbit. Perigee must stay well above the atmosphere, roughly 150 km or higher, for the orbit to persist.`},
+  {k:"Propellant remaining", v:s=>fmt(s.propLeft)+" kg", u:"",
+   note:(p,s)=>`Margin at the end of the flight. Near zero means the design barely closes; a large remainder means payload could grow or the target could rise.`}
+];
+function buildTiles(){
+  const wrap = document.getElementById("tiles");
+  TILES.forEach((tile, i) => {
+    const b = document.createElement("button");
+    b.className = "tile";
+    b.innerHTML = `<span class="k">${tile.k}</span><span class="v" id="tile-${i}"></span>`;
+    b.addEventListener("click", () => {
+      const note = document.getElementById("tileNote");
+      note.textContent = tile.note(currentParams(), sim.summary);
+      note.classList.toggle("open");
+    });
+    wrap.appendChild(b);
+  });
+}
+function refresh(){
+  updateSliderLabels();
+  sim = simulate(currentParams());
+  const s = sim.summary;
+  TILES.forEach((tile, i) => document.getElementById("tile-" + i).textContent = tile.v(s));
+  const verdict = document.getElementById("verdict");
+  verdict.className = "verdict " + s.verdictClass;
+  verdict.textContent = s.verdict + ". " + s.reason;
+  const c = PROPELLANTS[params.prop];
+  const propNote = document.getElementById("propNote");
+  propNote.textContent = c.note + " Specific impulse range here: " + c.ispMin + "–" + c.ispMax + " s.";
+  propNote.classList.add("open");
+  animT = Math.min(animT, sim.samples[sim.samples.length-1].t);
+  drawScene(); drawChart();
+}
+function sampleAt(t){
+  const a = sim.samples;
+  if(t <= a[0].t) return a[0];
+  for(let i = 1; i < a.length; i++){
+    if(a[i].t >= t){
+      const f = (t - a[i-1].t) / Math.max(a[i].t - a[i-1].t, 1e-9);
+      const out = {};
+      for(const k of ["t","x","y","vx","vy","m","h","v","down","thrust","theta"])
+        out[k] = a[i-1][k] + f*(a[i][k] - a[i-1][k]);
+      out.phase = a[i].phase;
+      return out;
+    }
+  }
+  return a[a.length-1];
+}
+function drawScene(){
+  const cv = document.getElementById("scene"), ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height;
+  const p = currentParams();
+  const maxAlt = Math.max(p.targetKm*1.25, 160) * 1000;
+  const maxDown = Math.max(...sim.samples.map(s => s.down), 200000);
+  const X = down => 70 + (W-110) * Math.sqrt(Math.max(down,0)/maxDown);
+  const Y = h => H - 46 - (H-90) * Math.min(h/maxAlt, 1.02);
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, "#02040c"); grad.addColorStop(0.55, "#0a1a3d");
+  grad.addColorStop(0.85, "#274b7a"); grad.addColorStop(1, "#7fb2d9");
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+  // stars, deterministic
+  ctx.fillStyle = "rgba(255,255,255,0.8)";
+  let seed = 42;
+  const rnd = () => { seed = (seed*1103515245 + 12345) % 2147483648; return seed/2147483648; };
+  for(let i = 0; i < 160; i++){
+    const sx = rnd()*W, sy = rnd()*H*0.62;
+    ctx.globalAlpha = 0.25 + 0.75*(1 - sy/(H*0.62));
+    ctx.fillRect(sx, sy, 1.6, 1.6);
+  }
+  ctx.globalAlpha = 1;
+  // altitude lines
+  ctx.font = "12px system-ui"; ctx.textAlign = "left";
+  const lines = [[0,"Sea level"],[50000,"50 km"],[100000,"Kármán line 100 km"],
+                 [200000,"200 km"],[p.targetKm*1000,"Target " + p.targetKm + " km"]];
+  for(const [h, lab] of lines){
+    if(h > maxAlt) continue;
+    ctx.strokeStyle = h === 100000 ? "rgba(255,180,84,0.75)" :
+      (h === p.targetKm*1000 ? "rgba(74,222,128,0.8)" : "rgba(255,255,255,0.22)");
+    ctx.setLineDash(h === 0 ? [] : [6,5]);
+    ctx.beginPath(); ctx.moveTo(60, Y(h)); ctx.lineTo(W-16, Y(h)); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = "rgba(232,236,246,0.9)";
+    ctx.fillText(lab, 64, Y(h) - 4);
+  }
+  // ground and pad
+  ctx.fillStyle = "#2e4a2e"; ctx.fillRect(0, Y(0), W, H - Y(0));
+  ctx.fillStyle = "#8a8f98"; ctx.fillRect(X(0)-26, Y(0)-4, 52, 5);
+  ctx.fillRect(X(0)-34, Y(0)-52, 5, 52);
+  ctx.fillStyle = "#c8ccd4"; ctx.fillRect(X(0)-34, Y(0)-52, 16, 4);
+  // full trajectory faint, flown part bright
+  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = "rgba(94,200,255,0.35)";
+  ctx.beginPath();
+  sim.samples.forEach((s, i) => i ? ctx.lineTo(X(s.down), Y(s.h)) : ctx.moveTo(X(s.down), Y(s.h)));
+  ctx.stroke();
+  ctx.strokeStyle = "#ffb454"; ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  let started = false;
+  for(const s of sim.samples){
+    if(s.t > animT) break;
+    started ? ctx.lineTo(X(s.down), Y(s.h)) : ctx.moveTo(X(s.down), Y(s.h));
+    started = true;
+  }
+  ctx.stroke();
+  // rocket
+  const cur = sampleAt(animT);
+  const rx = X(cur.down), ry = Y(cur.h);
+  ctx.save();
+  ctx.translate(rx, ry);
+  ctx.rotate(Math.PI/2 - cur.theta);
+  if(cur.thrust > 0){
+    const flick = 1 + 0.18*Math.sin(animT*37);
+    const plume = (26 + 44*Math.min(cur.thrust/ (p.thrust), 1)) * flick;
+    const pg = ctx.createLinearGradient(0, 14, 0, 14 + plume);
+    pg.addColorStop(0, "rgba(255,240,200,0.95)");
+    pg.addColorStop(0.4, "rgba(255,160,60,0.85)");
+    pg.addColorStop(1, "rgba(255,80,30,0)");
+    ctx.fillStyle = pg;
+    ctx.beginPath();
+    ctx.moveTo(-6, 14); ctx.lineTo(6, 14); ctx.lineTo(0, 14 + plume);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = "#e8ecf6";
+  ctx.beginPath();
+  ctx.moveTo(0, -26); ctx.quadraticCurveTo(7, -14, 7, 12);
+  ctx.lineTo(-7, 12); ctx.quadraticCurveTo(-7, -14, 0, -26);
+  ctx.fill();
+  ctx.fillStyle = "#d64545";
+  ctx.beginPath(); ctx.moveTo(-7, 12); ctx.lineTo(-14, 20); ctx.lineTo(-7, 20); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(7, 12); ctx.lineTo(14, 20); ctx.lineTo(7, 20); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#274b7a";
+  ctx.beginPath(); ctx.arc(0, -12, 3.2, 0, 2*Math.PI); ctx.fill();
+  ctx.restore();
+  // readouts
+  ctx.fillStyle = "rgba(232,236,246,0.95)";
+  ctx.font = "600 14px system-ui";
+  ctx.fillText("Altitude " + fmt(Math.max(cur.h,0)/1000) + " km", W-230, 26);
+  ctx.fillText("Speed " + fmt(cur.v) + " m/s", W-230, 47);
+  ctx.fillText("Downrange " + fmt(Math.max(cur.down,0)/1000) + " km", W-230, 68);
+  const phaseNames = {0:"On pad",1:"Main burn",2:"Coast to apogee",3:"Circularization burn",4:"Flight complete"};
+  document.getElementById("phaseLab").textContent = phaseNames[cur.phase] || "";
+  document.getElementById("clock").textContent = "T+" + fmt(animT) + " s";
+}
+function drawChart(){
+  const cv = document.getElementById("chart"), ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height;
+  ctx.fillStyle = "#0a0f22"; ctx.fillRect(0, 0, W, H);
+  const a = sim.samples;
+  const tMax = Math.max(a[a.length-1].t, 60);
+  const hMax = Math.max(...a.map(s => s.h), 100000) * 1.08;
+  const vMax = Math.max(...a.map(s => s.v), 1000) * 1.08;
+  const L = 64, R = W-64, T = 18, B = H-40;
+  const X = t => L + (R-L)*t/tMax;
+  ctx.strokeStyle = "rgba(255,255,255,0.18)"; ctx.lineWidth = 1;
+  ctx.font = "12px system-ui";
+  for(let i = 0; i <= 4; i++){
+    const y = T + (B-T)*i/4;
+    ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(R, y); ctx.stroke();
+    ctx.fillStyle = "#ffb454"; ctx.textAlign = "right";
+    ctx.fillText(fmt(hMax/1000*(1-i/4)), L-6, y+4);
+    ctx.fillStyle = "#5ec8ff"; ctx.textAlign = "left";
+    ctx.fillText((vMax/1000*(1-i/4)).toFixed(1), R+6, y+4);
+  }
+  ctx.fillStyle = "#9fb0d0"; ctx.textAlign = "center";
+  ctx.fillText("Time (s)", (L+R)/2, H-12);
+  ctx.textAlign = "left"; ctx.fillStyle = "#ffb454";
+  ctx.fillText("Altitude (km)", L, 14);
+  ctx.textAlign = "right"; ctx.fillStyle = "#5ec8ff";
+  ctx.fillText("Speed (km/s)", R, 14);
+  const line = (get, max, colour) => {
+    ctx.strokeStyle = colour; ctx.lineWidth = 2.2; ctx.beginPath();
+    a.forEach((s, i) => {
+      const x = X(s.t), y = B - (B-T)*Math.min(get(s)/max, 1);
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    });
+    ctx.stroke();
+  };
+  line(s => Math.max(s.h,0), hMax, "#ffb454");
+  line(s => s.v, vMax, "#5ec8ff");
+  const cur = sampleAt(animT);
+  ctx.strokeStyle = "rgba(255,255,255,0.55)"; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(X(cur.t), T); ctx.lineTo(X(cur.t), B); ctx.stroke();
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath(); ctx.arc(X(cur.t), B-(B-T)*Math.min(Math.max(cur.h,0)/hMax,1), 4, 0, 2*Math.PI); ctx.fill();
+  ctx.beginPath(); ctx.arc(X(cur.t), B-(B-T)*Math.min(cur.v/vMax,1), 4, 0, 2*Math.PI); ctx.fill();
+}
+function frame(ts){
+  if(!playing) return;
+  if(lastFrame === null) lastFrame = ts;
+  const speed = parseFloat(document.getElementById("speedSel").value);
+  animT += (ts - lastFrame)/1000 * speed;
+  lastFrame = ts;
+  const tEnd = sim.samples[sim.samples.length-1].t;
+  if(animT >= tEnd){
+    animT = tEnd; playing = false;
+    document.getElementById("playBtn").textContent = "↺ Replay";
+  }
+  drawScene(); drawChart();
+  if(playing) requestAnimationFrame(frame);
+}
+document.getElementById("playBtn").addEventListener("click", () => {
+  const tEnd = sim.samples[sim.samples.length-1].t;
+  if(animT >= tEnd) animT = 0;
+  playing = !playing;
+  lastFrame = null;
+  document.getElementById("playBtn").textContent = playing ? "⏸ Pause" : "▶ Launch";
+  if(playing) requestAnimationFrame(frame);
+});
+document.getElementById("resetBtn").addEventListener("click", () => {
+  playing = false; animT = 0; lastFrame = null;
+  document.getElementById("playBtn").textContent = "▶ Launch";
+  drawScene(); drawChart();
+});
+document.getElementById("propSel").addEventListener("change", e => {
+  params.prop = e.target.value;
+  const c = PROPELLANTS[params.prop];
+  const isp = sliderEls.isp, mr = sliderEls.mr;
+  isp.min = c.ispMin; isp.max = c.ispMax; isp.value = c.ispDef; params.isp = c.ispDef;
+  isp.parentElement.querySelector(".range-lab").innerHTML =
+    `<span>${c.ispMin} s</span><span>${c.ispMax} s</span>`;
+  if(c.solid){
+    mr.disabled = true;
+  } else {
+    mr.disabled = false;
+    mr.min = c.mrMin; mr.max = c.mrMax; mr.value = c.mrOpt; params.mr = c.mrOpt;
+    mr.parentElement.querySelector(".range-lab").innerHTML =
+      `<span>${c.mrMin}</span><span>${c.mrMax}</span>`;
+  }
+  refresh();
+});
+buildSliders();
+buildTiles();
+refresh();
+</script>
+</body>
+</html>

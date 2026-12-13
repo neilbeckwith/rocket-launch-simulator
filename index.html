@@ -520,7 +520,7 @@ function drawScene(){
   ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "rgba(2,4,12,0.85)"; ctx.lineWidth = 1.4;
   ctx.beginPath(); ctx.arc(rx, ry, 3, 0, 2*Math.PI); ctx.fill(); ctx.stroke();
   // altitude labels last, with a dark outline, fully readable
-  ctx.font = "12px system-ui"; ctx.textAlign = "left";
+  ctx.font = "600 14px system-ui"; ctx.textAlign = "left";
   ctx.lineWidth = 3; ctx.strokeStyle = "rgba(2,4,12,0.75)";
   ctx.fillStyle = "rgba(232,236,246,0.95)";
   for(const [lab, lx, ly] of altLabels){ ctx.strokeText(lab, lx, ly); ctx.fillText(lab, lx, ly); }
@@ -531,7 +531,7 @@ function drawScene(){
   ctx.fillText("Speed " + fmt(cur.v) + " m/s", W-230, 47);
   ctx.fillText("Downrange " + fmt(Math.max(cur.down,0)/1000) + " km", W-230, 68);
   const phaseNames = {0:"On pad",1:"Main burn",2:"Coast to apogee",3:"Circularization burn",4:"Flight complete"};
-  document.getElementById("phaseLab").textContent = phaseNames[cur.phase] || "";
+  document.getElementById("phaseLab").textContent = phaseNames[animT <= 0 ? 0 : cur.phase] || "";
   document.getElementById("clock").textContent = "T+" + fmt(animT) + " s";
 }
 function drawChart(){

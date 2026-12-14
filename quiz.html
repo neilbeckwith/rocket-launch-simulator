@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="en-CA">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Rocket Launch Simulator Quiz</title>
+    <style>
+      button { min-height: 2.75rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+      :root {
+        --bg: #edf1f8;
+        --surface: #ffffff;
+        --surface-2: #dbe4f2;
+        --ink: #141b31;
+        --muted: #4d5d7d;
+        --line: #bfcde4;
+        --accent: #9a4d00;
+        --accent-dark: #7c3e00;
+        --accent-soft: #fdeeda;
+        --good: #177245;
+        --good-bg: #dff2e6;
+        --bad: #b3372c;
+        --bad-bg: #fbe7e3;
+        --gold: #9a4d00;
+        --gold-bg: #fdeeda;
+        --radius: 16px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b1020;
+          --surface: #141b31;
+          --surface-2: #1a2340;
+          --ink: #e8ecf6;
+          --muted: #9fb0d0;
+          --line: #2a3760;
+          --accent: #ffb454;
+          --accent-dark: #ffd08a;
+          --accent-soft: #3a2a12;
+          --good: #6fd598;
+          --good-bg: #173a2a;
+          --bad: #ff9d8f;
+          --bad-bg: #47241f;
+          --gold: #ffb454;
+          --gold-bg: #3a2a12;
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Avenir Next", "Segoe UI", system-ui, -apple-system, sans-serif;
+        line-height: 1.5;
+      }
+      .wrap {
+        max-width: 680px;
+        margin: 0 auto;
+        padding: 28px 18px 48px;
+      }
+
+      /* ---------- Header ---------- */
+      .masthead { margin-bottom: 22px; }
+      .backlink { display: inline-flex; align-items: center; min-height: 44px; margin-bottom: 8px; color: var(--accent-dark); font-weight: 650; text-decoration: none; }
+      .backlink:hover { text-decoration: underline; }
+      .backlink:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+      .masthead .over {
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin: 0 0 6px;
+      }
+      h1 {
+        font-family: Georgia, "Times New Roman", serif;
+        font-weight: 600;
+        font-size: clamp(1.9rem, 6vw, 2.6rem);
+        line-height: 1.12;
+        margin: 0 0 8px;
+      }
+      .masthead p.lede { margin: 0; color: var(--muted); font-size: 1.02rem; max-width: 34em; }
+
+      /* ---------- Status bar ---------- */
+      .status {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 10px;
+        font-size: 0.92rem;
+        font-weight: 600;
+      }
+      .status .count { color: var(--muted); font-weight: 500; }
+      .status .score b { color: var(--accent-dark); font-size: 1.05rem; }
+      .track {
+        height: 8px;
+        border-radius: 99px;
+        background: var(--surface-2);
+        overflow: hidden;
+        margin-bottom: 20px;
+      }
+      .track .fill {
+        height: 100%;
+        width: 0%;
+        background: var(--accent);
+        border-radius: 99px;
+        transition: width 0.35s ease;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .track .fill { transition: none; }
+      }
+
+      /* ---------- Card ---------- */
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 26px 22px;
+      }
+      .qnum {
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin: 0 0 8px;
+      }
+      h2.question {
+        font-size: clamp(1.2rem, 4.5vw, 1.45rem);
+        line-height: 1.35;
+        font-weight: 650;
+        margin: 0 0 20px;
+      }
+
+      /* ---------- Options ---------- */
+      .options { display: grid; gap: 10px; }
+      .opt {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        text-align: left;
+        font: inherit;
+        font-size: 1rem;
+        color: var(--ink);
+        background: var(--surface);
+        border: 1.5px solid var(--line);
+        border-radius: 12px;
+        padding: 13px 14px;
+        cursor: pointer;
+        min-height: 52px;
+      }
+      .opt:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
+      .opt:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+      .opt .letter {
+        flex: 0 0 auto;
+        width: 30px; height: 30px;
+        border-radius: 50%;
+        background: var(--surface-2);
+        color: var(--muted);
+        display: grid;
+        place-items: center;
+        font-size: 0.85rem;
+        font-weight: 700;
+      }
+      .opt .mark { margin-left: auto; flex: 0 0 auto; font-weight: 700; font-size: 1.05rem; }
+      .opt:disabled { cursor: default; opacity: 1; }
+      .opt.is-correct { border-color: var(--good); background: var(--good-bg); }
+      .opt.is-correct .letter { background: var(--good); color: #fff; }
+      .opt.is-correct .mark { color: var(--good); }
+      .opt.is-wrong { border-color: var(--bad); background: var(--bad-bg); }
+      .opt.is-wrong .letter { background: var(--bad); color: #fff; }
+      .opt.is-wrong .mark { color: var(--bad); }
+      .opt.is-dim { opacity: 0.55; }
+
+      /* ---------- Feedback ---------- */
+      .feedback {
+        margin-top: 18px;
+        border-radius: 12px;
+        padding: 16px 16px 14px;
+        display: none;
+      }
+      .feedback.show { display: block; }
+      .feedback.good { background: var(--good-bg); }
+      .feedback.bad { background: var(--bad-bg); }
+      .feedback .verdict { font-weight: 700; margin: 0 0 4px; font-size: 1.02rem; }
+      .feedback.good .verdict { color: var(--good); }
+      .feedback.bad .verdict { color: var(--bad); }
+      .feedback p { margin: 0 0 6px; }
+      .feedback .source { margin: 0; font-size: 0.88rem; color: var(--muted); }
+      .feedback .source b { color: var(--ink); font-weight: 600; }
+
+      /* ---------- Buttons ---------- */
+      .actions { margin-top: 20px; display: flex; justify-content: flex-end; }
+      .btn {
+        font: inherit;
+        font-weight: 650;
+        font-size: 1rem;
+        border: none;
+        border-radius: 12px;
+        padding: 12px 26px;
+        min-height: 48px;
+        background: var(--accent);
+        color: #fff;
+        cursor: pointer;
+      }
+      @media (prefers-color-scheme: dark) { .btn { color: #2a1a00; } }
+      .btn:hover { background: var(--accent-dark); }
+      @media (prefers-color-scheme: dark) { .btn:hover { background: var(--accent); filter: brightness(1.12); } }
+      .btn:focus-visible { outline: 3px solid var(--accent-dark); outline-offset: 2px; }
+      .btn[hidden] { display: none; }
+
+      /* ---------- Intro & results ---------- */
+      .intro-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 18px 0 22px;
+      }
+      .intro-meta span {
+        background: var(--surface-2);
+        border-radius: 99px;
+        padding: 6px 14px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--ink);
+      }
+      .intro .actions, .results .actions { justify-content: flex-start; }
+      .results { text-align: left; }
+      .results .big-score {
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(3rem, 12vw, 4.2rem);
+        line-height: 1;
+        margin: 4px 0 6px;
+      }
+      .results .big-score small { font-size: 0.42em; color: var(--muted); }
+      .results .verdict-line { font-size: 1.15rem; font-weight: 650; margin: 0 0 8px; }
+      .results p.note { color: var(--muted); margin: 0; max-width: 32em; }
+      .breakdown { margin: 20px 0 4px; display: grid; gap: 8px; }
+      .breakdown .row {
+        display: flex; gap: 10px; align-items: baseline;
+        background: var(--surface-2);
+        border-radius: 10px;
+        padding: 10px 14px;
+        font-size: 0.94rem;
+      }
+      .breakdown .row .tag { font-weight: 700; flex: 0 0 auto; }
+      .breakdown .row .tag.ok { color: var(--good); }
+      .breakdown .row .tag.no { color: var(--bad); }
+      .breakdown .row .ans { color: var(--muted); }
+      [hidden] { display: none !important; }
+
+      footer {
+        max-width: 680px;
+        margin: 26px auto 0;
+        padding: 0 18px 40px;
+        color: var(--muted);
+        font-size: 0.88rem;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="masthead">
+        <a class="backlink" href="https://neilbeckwith.github.io/rocket-launch-simulator/">Rocket Launch Simulator</a>
+        <p class="over">Rocketry</p>
+        <h1>Rocket Launch Simulator Quiz</h1>
+        <p class="lede">Ten questions on getting to orbit, from thrust-to-weight and delta-v losses to max-Q, propellant chemistry and orbit insertion. Every number comes from the simulator. Unless a question says otherwise, the numbers describe its default flight: LOX/RP-1 targeting a 300 km orbit.</p>
+      </header>
+
+      <!-- Status bar (quiz + results) -->
+      <div id="statusBar" hidden>
+        <div class="status">
+          <span class="count" id="qCount">Question 1 of 10</span>
+          <span class="score">Score&nbsp;<b id="scoreVal">0</b></span>
+        </div>
+        <div class="track" role="progressbar" aria-label="Quiz progress" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0" id="progressTrack">
+          <div class="fill" id="progressFill"></div>
+        </div>
+      </div>
+
+      <!-- Intro -->
+      <section class="card intro" id="introCard">
+        <h2 class="question" style="margin-bottom:6px;">How it works</h2>
+        <p style="margin:0; color:var(--muted);">One question at a time. Pick an answer and you get the result right away, with a short explanation and the source behind it. The answer order changes every time you play.</p>
+        <div class="intro-meta">
+          <span>10 questions</span>
+          <span>4 choices each</span>
+          <span>Instant feedback</span>
+        </div>
+        <div class="actions">
+          <button class="btn" id="startBtn" type="button">Start the quiz</button>
+        </div>
+      </section>
+
+      <!-- Quiz -->
+      <section class="card" id="quizCard" hidden aria-live="off">
+        <p class="qnum" id="qTopic"></p>
+        <h2 class="question" id="qText"></h2>
+        <div class="options" id="options"></div>
+        <div class="feedback" id="feedback" role="status" aria-live="polite">
+          <p class="verdict" id="verdict"></p>
+          <p id="explain"></p>
+          <p class="source" id="sourceLine"></p>
+        </div>
+        <div class="actions">
+          <button class="btn" id="nextBtn" type="button" hidden>Next question</button>
+        </div>
+      </section>
+
+      <!-- Results -->
+      <section class="card results" id="resultsCard" hidden>
+        <p class="qnum">Your result</p>
+        <p class="big-score"><span id="finalScore">0</span><small> / 10</small></p>
+        <p class="verdict-line" id="finalVerdict"></p>
+        <p class="note" id="finalNote"></p>
+        <div class="breakdown" id="breakdown"></div>
+        <div class="actions" style="margin-top:22px;">
+          <button class="btn" id="againBtn" type="button">Play again</button>
+        </div>
+      </section>
+
+    </div>
+
+    <footer>
+      <p>Companion to <a href="https://neilbeckwith.github.io/rocket-launch-simulator/">Rocket Launch Simulator</a>, the interactive model this quiz is drawn from. Flight numbers describe the simulator's default LOX/RP-1 flight to a 300 km target unless a question says otherwise, and they change when the sliders move.</p>
+      <p>Sources: Fédération Aéronautique Internationale (n.d.); Humble, Henry, and Larson (1995); National Oceanic and Atmospheric Administration et al. (1976); Sutton and Biblarz (2017); Wertz, Everett, and Puschell (2011).</p>
+    </footer>
+
+    <script>
+      var QUESTIONS = [
+        {
+                "topic": "Liftoff",
+                "q": "On the default flight, what is the liftoff thrust-to-weight ratio, and how does it compare with typical orbital launchers?",
+                "options": [
+                        "1.58, near the top of the typical 1.2–1.6 range",
+                        "1.20, at the bottom of the typical 1.2–1.6 range",
+                        "2.60, well above the typical 1.2–1.6 range",
+                        "5.00, well above the typical 1.2–1.6 range"
+                ],
+                "correct": 0,
+                "explain": "Thrust-to-weight ratio is thrust divided by liftoff weight, and the default flight lifts off at 1.58 with 2,300 kN of thrust. Typical orbital launchers lift off between about 1.2 and 1.6: below about 1.2, gravity loss grows quickly, and far above 1.6, max-Q and acceleration loads grow. The 2.60 is the default mixture ratio, and 5.00 is the peak acceleration in g.",
+                "source": "Default flight in the Rocket Launch Simulator; Sutton and Biblarz (2017), propulsion background"
+        },
+        {
+                "topic": "Delta-v budget",
+                "q": "How do the default flight's delta-v capability and delta-v required compare?",
+                "options": [
+                        "Capability 9,586 m/s, required 8,894 m/s",
+                        "Capability 8,894 m/s, required 9,586 m/s",
+                        "Capability 9,400 m/s, required 7,800 m/s",
+                        "Capability 1,052 m/s, required 112 m/s"
+                ],
+                "correct": 0,
+                "explain": "The rocket equation gives the default vehicle 9,586 m/s of delta-v capability. The flight requires 8,894 m/s: circular speed at the 300 km target plus gravity loss of 1,052 m/s and drag loss of 112 m/s. Capability exceeds the requirement by about 692 m/s, which is the margin that leaves propellant in the tanks at insertion.",
+                "source": "Default flight in the Rocket Launch Simulator; Sutton and Biblarz (2017); Wertz et al. (2011)"
+        },
+        {
+                "topic": "Flight losses",
+                "q": "Which loss costs the default flight more delta-v, and by how much?",
+                "options": [
+                        "Gravity loss, 1,052 m/s against 112 m/s of drag loss",
+                        "Drag loss, 1,052 m/s against 112 m/s of gravity loss",
+                        "Gravity loss and drag loss, 112 m/s each",
+                        "Drag loss, 9,586 m/s against 8,894 m/s of gravity loss"
+                ],
+                "correct": 0,
+                "explain": "Gravity loss is 1,052 m/s on the default flight, roughly nine times the drag loss of 112 m/s. Gravity loss builds up while thrust is spent climbing instead of gaining horizontal speed, which is why the gravity turn bends the flight path toward horizontal. Drag loss stays smaller because the vehicle passes through thick air quickly, though a blunt vehicle or a steep, fast climb raises it.",
+                "source": "Default flight in the Rocket Launch Simulator; Wertz et al. (2011)"
+        },
+        {
+                "topic": "Loads: max-Q and acceleration",
+                "q": "Which pair describes the peak loads on the default flight?",
+                "options": [
+                        "Max-Q of 46 kPa at 12 km altitude, and peak acceleration of 5.0 g",
+                        "Max-Q of 60 kPa at 100 km altitude, and peak acceleration of 5.0 g",
+                        "Max-Q of 46 kPa at 300 km altitude, and peak acceleration of 1.58 g",
+                        "Max-Q of 112 kPa at 12 km altitude, and peak acceleration of 9.4 g"
+                ],
+                "correct": 0,
+                "explain": "Max-Q, the peak dynamic pressure, reaches 46 kPa at 12 km altitude, where speed is already high but the air is still thick. That stays under the simulator's illustrative structural warning threshold of 60 kPa. Peak acceleration is 5.0 g because the liquid engine throttles to cap acceleration at 5 g in this model.",
+                "source": "Default flight in the Rocket Launch Simulator; National Oceanic and Atmospheric Administration et al. (1976), standard atmosphere"
+        },
+        {
+                "topic": "Flight timeline",
+                "q": "On the default flight, when do main engine cutoff and orbit insertion happen?",
+                "options": [
+                        "Cutoff at T+216 s, insertion at T+556 s",
+                        "Cutoff at T+556 s, insertion at T+216 s",
+                        "Cutoff at T+216 s, insertion at T+300 s",
+                        "Cutoff at T+100 s, insertion at T+300 s"
+                ],
+                "correct": 0,
+                "explain": "Main engine cutoff comes at T+216 s, when the predicted apogee reaches the 300 km target. The vehicle then coasts to apogee and burns horizontally to circularize, cutting off when perigee reaches 95% of the target. Insertion is complete at T+556 s, so much of the flight is spent coasting rather than burning.",
+                "source": "Default flight and model description in the Rocket Launch Simulator; Wertz et al. (2011)"
+        },
+        {
+                "topic": "Achieved orbit",
+                "q": "The default flight targets a 300 km orbit. What orbit does it achieve, and with how much propellant left?",
+                "options": [
+                        "286 × 649 km, with 802 kg of propellant remaining",
+                        "649 × 286 km, with 802 kg of propellant remaining",
+                        "300 × 300 km, with 802 kg of propellant remaining",
+                        "286 × 649 km, with 140,000 kg of propellant remaining"
+                ],
+                "correct": 0,
+                "explain": "The achieved orbit is 286 × 649 km, perigee by apogee, against the 300 km target, with 802 kg of propellant remaining as margin. Perigee must stay well above the atmosphere, roughly 150 km or higher, for the orbit to persist. The 140,000 kg is the propellant load at liftoff, nearly all of which is burned on the way up.",
+                "source": "Default flight in the Rocket Launch Simulator; Wertz et al. (2011)"
+        },
+        {
+                "topic": "Propellant chemistry",
+                "q": "Which propellant combination has the highest specific impulse range in the simulator?",
+                "options": [
+                        "LOX/LH2 (hydrogen), about 420–465 s",
+                        "LOX/CH4 (methane), about 340–380 s",
+                        "LOX/RP-1 (kerosene), about 300–350 s",
+                        "Solid APCP, about 250–295 s"
+                ],
+                "correct": 0,
+                "explain": "Hydrogen and liquid oxygen give the highest specific impulse of any chemical combination in the simulator, about 420–465 s in vacuum, but hydrogen is bulky and deeply cryogenic. Methane sits at about 340–380 s, kerosene at about 300–350 s, and solid APCP at about 250–295 s. Higher specific impulse means more delta-v from every kilogram of propellant.",
+                "source": "Sutton and Biblarz (2017); Humble et al. (1995), as compiled in the Rocket Launch Simulator"
+        },
+        {
+                "topic": "Solid motors",
+                "q": "What can a solid APCP motor not do once it is lit?",
+                "options": [
+                        "Throttle, shut down, or restart",
+                        "Produce thrust without liquid propellant tanks",
+                        "Reach a peak acceleration near burnout",
+                        "Burn a mixture of oxidizer, aluminium fuel, and binder"
+                ],
+                "correct": 0,
+                "explain": "Solid APCP is oxidizer, aluminium fuel, and binder cast into the motor case. It is simple and dense, but once lit it cannot throttle, shut down, or restart, so the simulator gives it one burn to depletion and no circularization burn. A liquid engine, by contrast, throttles to cap acceleration at 5 g and can shut down and restart for the circularization burn.",
+                "source": "Sutton and Biblarz (2017), as stated in the Rocket Launch Simulator"
+        },
+        {
+                "topic": "Space and orbit",
+                "q": "Where is the Kármán line, and roughly how much delta-v does reaching low Earth orbit take?",
+                "options": [
+                        "100 km; about 9.4 km/s, including about 7.8 km/s of orbital speed plus losses",
+                        "300 km; about 7.8 km/s in total",
+                        "100 km; about 7.8 km/s in total, with no losses",
+                        "12 km; about 9,586 m/s on every flight"
+                ],
+                "correct": 0,
+                "explain": "The Kármán line at 100 km is the conventional boundary of space, well below the default 300 km target orbit. Reaching low Earth orbit takes roughly 9.4 km/s of delta-v: about 7.8 km/s of orbital speed plus gravity, drag, and steering losses. Crossing into space is the easy part; staying there takes the speed. The 12 km is where max-Q occurs on the default flight.",
+                "source": "Fédération Aéronautique Internationale (n.d.); Wertz et al. (2011)"
+        },
+        {
+                "topic": "The model's largest simplification",
+                "q": "What is the simulator's largest simplification, stated in its model section?",
+                "options": [
+                        "The vehicle is a single equivalent stage, with the benefit of staging folded into the dry mass slider",
+                        "The vehicle drops stages partway up, shedding dry mass as real launchers do",
+                        "Gravity is switched off once the vehicle passes the Kármán line",
+                        "Earth rotation and launch-site latitude are fully modelled"
+                ],
+                "correct": 0,
+                "explain": "Real orbital launchers drop stages to shed dry mass; the simulator instead flies a single equivalent stage and folds that benefit into the dry mass slider, which it calls the model's largest simplification. Earth rotation, launch-site latitude, and propellant residuals are not modelled either. The simplifications are stated plainly so the numbers are read as illustrative, not as a design.",
+                "source": "Model section of the Rocket Launch Simulator; Humble et al. (1995), propulsion design background"
+        }
+];
+
+      var LETTERS = ["A", "B", "C", "D"];
+
+      var els = {
+        statusBar: document.getElementById("statusBar"),
+        qCount: document.getElementById("qCount"),
+        scoreVal: document.getElementById("scoreVal"),
+        progressTrack: document.getElementById("progressTrack"),
+        progressFill: document.getElementById("progressFill"),
+        introCard: document.getElementById("introCard"),
+        quizCard: document.getElementById("quizCard"),
+        resultsCard: document.getElementById("resultsCard"),
+        qTopic: document.getElementById("qTopic"),
+        qText: document.getElementById("qText"),
+        options: document.getElementById("options"),
+        feedback: document.getElementById("feedback"),
+        verdict: document.getElementById("verdict"),
+        explain: document.getElementById("explain"),
+        sourceLine: document.getElementById("sourceLine"),
+        nextBtn: document.getElementById("nextBtn"),
+        startBtn: document.getElementById("startBtn"),
+        againBtn: document.getElementById("againBtn"),
+        finalScore: document.getElementById("finalScore"),
+        finalVerdict: document.getElementById("finalVerdict"),
+        finalNote: document.getElementById("finalNote"),
+        breakdown: document.getElementById("breakdown")
+      };
+
+      var state = { deck: [], idx: 0, score: 0, answered: false, history: [] };
+
+      function shuffle(arr) {
+        var a = arr.slice();
+        for (var i = a.length - 1; i > 0; i--) {
+          var j = Math.floor(Math.random() * (i + 1));
+          var t = a[i]; a[i] = a[j]; a[j] = t;
+        }
+        return a;
+      }
+
+      function buildDeck() {
+        // Fresh deck each play: question order shuffled, and each
+        // question's four options shuffled independently.
+        return shuffle(QUESTIONS).map(function (item) {
+          var opts = item.options.map(function (text, i) {
+            return { text: text, isCorrect: i === item.correct };
+          });
+          return {
+            topic: item.topic,
+            q: item.q,
+            options: shuffle(opts),
+            correctText: item.options[item.correct],
+            explain: item.explain,
+            source: item.source
+          };
+        });
+      }
+
+      function updateStatus() {
+        els.qCount.textContent = "Question " + (state.idx + 1) + " of " + state.deck.length;
+        els.scoreVal.textContent = state.score;
+        var done = state.idx + (state.answered ? 1 : 0);
+        var pct = Math.round((done / state.deck.length) * 100);
+        els.progressFill.style.width = pct + "%";
+        els.progressTrack.setAttribute("aria-valuenow", done);
+      }
+
+      function startQuiz() {
+        state.deck = buildDeck();
+        state.idx = 0;
+        state.score = 0;
+        state.history = [];
+        els.introCard.hidden = true;
+        els.resultsCard.hidden = true;
+        els.quizCard.hidden = false;
+        els.statusBar.hidden = false;
+        renderQuestion();
+      }
+
+      function renderQuestion() {
+        var item = state.deck[state.idx];
+        state.answered = false;
+        els.qTopic.textContent = item.topic;
+        els.qText.textContent = item.q;
+        els.feedback.className = "feedback";
+        els.nextBtn.hidden = true;
+        els.nextBtn.textContent = state.idx === state.deck.length - 1 ? "See your results" : "Next question";
+        els.options.innerHTML = "";
+
+        item.options.forEach(function (opt, i) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "opt";
+          var letter = document.createElement("span");
+          letter.className = "letter";
+          letter.textContent = LETTERS[i];
+          var label = document.createElement("span");
+          label.textContent = opt.text;
+          var mark = document.createElement("span");
+          mark.className = "mark";
+          mark.setAttribute("aria-hidden", "true");
+          btn.appendChild(letter);
+          btn.appendChild(label);
+          btn.appendChild(mark);
+          btn.addEventListener("click", function () { answer(btn, opt); });
+          els.options.appendChild(btn);
+        });
+
+        updateStatus();
+        els.quizCard.scrollIntoView({ block: "start" });
+      }
+
+      function answer(btn, opt) {
+        if (state.answered) return;
+        state.answered = true;
+        var item = state.deck[state.idx];
+
+        var buttons = els.options.querySelectorAll(".opt");
+        buttons.forEach(function (b, i) {
+          b.disabled = true;
+          var o = item.options[i];
+          var mark = b.querySelector(".mark");
+          if (o.isCorrect) {
+            b.classList.add("is-correct");
+            mark.textContent = "✓";
+          } else if (b === btn) {
+            b.classList.add("is-wrong");
+            mark.textContent = "✕";
+          } else {
+            b.classList.add("is-dim");
+          }
+        });
+
+        if (opt.isCorrect) state.score++;
+        state.history.push({ topic: item.topic, ok: opt.isCorrect, correctText: item.correctText });
+
+        els.feedback.className = "feedback show " + (opt.isCorrect ? "good" : "bad");
+        els.verdict.textContent = opt.isCorrect ? "Correct." : "Not quite. The correct answer is highlighted above.";
+        els.explain.textContent = item.explain;
+        els.sourceLine.innerHTML = "";
+        var bEl = document.createElement("b");
+        bEl.textContent = "Source: ";
+        els.sourceLine.appendChild(bEl);
+        els.sourceLine.appendChild(document.createTextNode(item.source));
+
+        els.nextBtn.hidden = false;
+        updateStatus();
+        els.nextBtn.focus();
+      }
+
+      function next() {
+        if (state.idx < state.deck.length - 1) {
+          state.idx++;
+          renderQuestion();
+        } else {
+          showResults();
+        }
+      }
+
+      function showResults() {
+        els.quizCard.hidden = true;
+        els.resultsCard.hidden = false;
+        els.qCount.textContent = "Finished";
+        els.scoreVal.textContent = state.score;
+        els.progressFill.style.width = "100%";
+        els.progressTrack.setAttribute("aria-valuenow", state.deck.length);
+        els.finalScore.textContent = state.score;
+
+        var s = state.score;
+        var verdict, note;
+        if (s === 10) {
+          verdict = "A perfect run.";
+          note = "From liftoff to orbit insertion, every answer in place. Play again and the questions and answers will come in a new order.";
+        } else if (s >= 8) {
+          verdict = "Strong work.";
+          note = "You know this launch well. The breakdown below shows the correct answer for anything that tripped you up.";
+        } else if (s >= 5) {
+          verdict = "A solid start.";
+          note = "You have the shape of the flight. Check the breakdown below for the correct answers, then try again. The order changes every play.";
+        } else {
+          verdict = "Plenty to pick up here.";
+          note = "A launch has a lot of moving parts. The breakdown below gives the correct answer for each question, with the sources in the quiz itself if you play again.";
+        }
+        els.finalVerdict.textContent = verdict;
+        els.finalNote.textContent = note;
+
+        els.breakdown.innerHTML = "";
+        state.history.forEach(function (h, i) {
+          var row = document.createElement("div");
+          row.className = "row";
+          var tag = document.createElement("span");
+          tag.className = "tag " + (h.ok ? "ok" : "no");
+          tag.textContent = h.ok ? "✓" : "✕";
+          var txt = document.createElement("span");
+          var strong = document.createElement("b");
+          strong.textContent = (i + 1) + ". " + h.topic + ": ";
+          txt.appendChild(strong);
+          var ans = document.createElement("span");
+          ans.className = "ans";
+          ans.textContent = h.correctText;
+          txt.appendChild(ans);
+          row.appendChild(tag);
+          row.appendChild(txt);
+          els.breakdown.appendChild(row);
+        });
+
+        els.resultsCard.scrollIntoView({ block: "start" });
+        els.againBtn.focus();
+      }
+
+      els.startBtn.addEventListener("click", startQuiz);
+      els.againBtn.addEventListener("click", startQuiz);
+      els.nextBtn.addEventListener("click", next);
+    </script>
+  </body>
+</html>

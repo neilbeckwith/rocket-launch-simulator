@@ -4,6 +4,8 @@
 
 An illustrative, interactive simulator of an orbital rocket launch: propulsion chemistry, vehicle masses, gravity turn, atmospheric drag, max-Q, coast to apogee, and a circularization burn. Educational model only; not a design, guidance, or flight tool.
 
+A companion [quiz](https://neilbeckwith.github.io/rocket-launch-simulator/quiz.html) asks 10 questions drawn from the simulator's default flight, each with an explanation and source.
+
 ## What you can change
 
 - Chemistry and propulsion: propellant combination (LOX/RP-1, LOX/LH2, LOX/CH4, solid APCP) with sourced specific impulse ranges, specific impulse, mixture ratio, and engine thrust. A solid motor cannot throttle, shut down, or restart, so it burns to depletion with no circularization burn.

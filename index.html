@@ -332,6 +332,7 @@ const TILES = [
   {k:"Propellant remaining", v:s=>fmt(s.propLeft)+" kg", u:"",
    note:(p,s)=>`Margin at the end of the flight. Near zero means the design barely closes; a large remainder means payload could grow or the target could rise.`}
 ];
+let openTile = -1;
 function buildTiles(){
   const wrap = document.getElementById("tiles");
   TILES.forEach((tile, i) => {
@@ -340,8 +341,14 @@ function buildTiles(){
     b.innerHTML = `<span class="k">${tile.k}</span><span class="v" id="tile-${i}"></span>`;
     b.addEventListener("click", () => {
       const note = document.getElementById("tileNote");
-      note.textContent = tile.note(currentParams(), sim.summary);
-      note.classList.toggle("open");
+      if(openTile === i){
+        openTile = -1;
+        note.classList.remove("open");
+      } else {
+        openTile = i;
+        note.textContent = tile.note(currentParams(), sim.summary);
+        note.classList.add("open");
+      }
     });
     wrap.appendChild(b);
   });
@@ -358,6 +365,15 @@ function refresh(){
   const propNote = document.getElementById("propNote");
   propNote.textContent = c.note + " Specific impulse range here: " + c.ispMin + "–" + c.ispMax + " s.";
   propNote.classList.add("open");
+  if(openTile >= 0){
+    document.getElementById("tileNote").textContent =
+      TILES[openTile].note(currentParams(), s);
+  }
+  for(const sl of SLIDERS){
+    const note = document.getElementById("note-" + sl.id);
+    if(note && note.classList.contains("open"))
+      note.textContent = sl.note(currentParams());
+  }
   animT = Math.min(animT, sim.samples[sim.samples.length-1].t);
   drawScene(); drawChart();
 }

@@ -476,7 +476,9 @@ function drawScene(){
   // No flame before ignition (T+0 / after Reset) or outside a burn phase.
   if(animT > 0 && cur.thrust > 0 && (cur.phase === 1 || cur.phase === 2 || cur.phase === 4)){
     const flick = 1 + 0.18*Math.sin(animT*37);
-    const plume = (26 + 44*Math.min(cur.thrust/ (p.thrust), 1)) * flick;
+    const ratedThrust = cur.phase === 1 ? p.s1thrust : p.s2thrust;
+    const thrustFrac = ratedThrust > 0 ? Math.min(Math.max(cur.thrust/ratedThrust, 0), 1) : 0;
+    const plume = (26 + 44*thrustFrac) * flick;
     const pg = ctx.createLinearGradient(0, 14, 0, 14 + plume);
     pg.addColorStop(0, "rgba(255,240,200,0.95)");
     pg.addColorStop(0.4, "rgba(255,160,60,0.85)");

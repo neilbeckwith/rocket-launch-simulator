@@ -392,9 +392,14 @@ function sampleAt(t){
   }
   return a[a.length-1];
 }
+// Canvas text is drawn in the canvas's own 880-unit coordinate system,
+// which CSS then scales down to the column width. On a phone that would
+// shrink 11-14 px labels to about 5 px, so scale label fonts back up by
+// the shrink factor (capped) to keep them near their stated size.
+function labelScale(cv){ return Math.min(2.4, Math.max(1, 880/(cv.clientWidth || 880))); }
 function drawScene(){
   const cv = document.getElementById("scene"), ctx = cv.getContext("2d");
-  const W = cv.width, H = cv.height;
+  const W = cv.width, H = cv.height, k = labelScale(cv);
   const p = currentParams();
   const maxAlt = Math.max(p.targetKm*1.25, 160) * 1000;
   const maxDown = Math.max(...sim.samples.map(s => s.down), 200000);
@@ -416,7 +421,7 @@ function drawScene(){
   ctx.globalAlpha = 1;
   // altitude lines
   const altLabels = [];
-  ctx.font = "12px system-ui"; ctx.textAlign = "left";
+  ctx.font = (12*k) + "px system-ui"; ctx.textAlign = "left";
   const lines = [[0,"Sea level"],[50000,"50 km"],[100000,"Kármán line 100 km"],
                  [200000,"200 km"],[p.targetKm*1000,"Target " + p.targetKm + " km"]];
   for(const [h, lab] of lines){
@@ -492,57 +497,60 @@ function drawScene(){
   ctx.fillStyle = "#ffffff"; ctx.strokeStyle = "rgba(2,4,12,0.85)"; ctx.lineWidth = 1.4;
   ctx.beginPath(); ctx.arc(rx, ry, 3, 0, 2*Math.PI); ctx.fill(); ctx.stroke();
   // altitude labels last, with a dark outline, fully readable
-  ctx.font = "600 14px system-ui"; ctx.textAlign = "left";
-  ctx.lineWidth = 3; ctx.strokeStyle = "rgba(2,4,12,0.75)";
+  ctx.font = "600 " + (14*k) + "px system-ui"; ctx.textAlign = "left";
+  ctx.lineWidth = 3*k; ctx.strokeStyle = "rgba(2,4,12,0.75)";
   ctx.fillStyle = "rgba(232,236,246,0.95)";
   for(const [lab, lx, ly] of altLabels){ ctx.strokeText(lab, lx, ly); ctx.fillText(lab, lx, ly); }
   // downrange axis, linear scale
-  ctx.font = "11px system-ui"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(232,236,246,0.85)";
-  for(let i=0;i<=4;i++){const d=maxDown*i/4;ctx.fillText(fmt(d/1000)+" km",X(d),H-8);}
-  ctx.textAlign = "right"; ctx.fillText("Downrange",W-16,H-24);
+  ctx.font = (11*k) + "px system-ui"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(232,236,246,0.85)";
+  for(let i=0;i<=4;i++){const d=maxDown*i/4;ctx.textAlign=i===0?"left":(i===4?"right":"center");ctx.fillText(fmt(d/1000)+" km",i===0?X(d)-30*k:(i===4?W-8:X(d)),H-8);}
+  if(k < 1.4){ ctx.textAlign = "right"; ctx.fillText("Downrange",W-16,H-8-16*k); }
   // event markers
   const events=[];
   if(sim.summary.sep)events.push([sim.summary.sep.t,"MECO / sep"]);
   if(sim.summary.seco)events.push([sim.summary.seco.t,"SECO"]);
   if(sim.summary.insertion)events.push([sim.summary.insertion.t,"Insertion"]);
-  ctx.font = "600 11px system-ui"; ctx.textAlign = "left";
-  for(const [et,lab] of events){const e=sampleAt(et);ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(X(e.down),Y(e.h),3.5,0,2*Math.PI);ctx.fill();ctx.strokeStyle="rgba(2,4,12,0.8)";ctx.strokeText(lab,X(e.down)+6,Y(e.h)-6);ctx.fillText(lab,X(e.down)+6,Y(e.h)-6);}
+  ctx.font = "600 " + (11*k) + "px system-ui";
+  for(const [et,lab] of events){const e=sampleAt(et),ex=X(e.down),ey=Y(e.h);ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(ex,ey,3.5*k,0,2*Math.PI);ctx.fill();ctx.strokeStyle="rgba(2,4,12,0.8)";const flip=ex+8*k+ctx.measureText(lab).width>W-8;ctx.textAlign=flip?"right":"left";const lx=flip?ex-8*k:ex+(lab.startsWith("MECO")?36*k:8*k);const ly=lab==="SECO"?ey-8*k:ey+20*k;ctx.strokeText(lab,lx,ly);ctx.fillText(lab,lx,ly);}
   // readouts
   ctx.fillStyle = "rgba(232,236,246,0.95)";
-  ctx.font = "600 14px system-ui";
-  ctx.fillText("Altitude " + fmt(Math.max(cur.h,0)/1000) + " km", W-230, 26);
-  ctx.fillText("Speed " + fmt(cur.v) + " m/s", W-230, 47);
-  ctx.fillText("Downrange " + fmt(Math.max(cur.down,0)/1000) + " km", W-230, 68);
+  ctx.font = "600 " + (14*k) + "px system-ui"; ctx.textAlign = "right";
+  ctx.strokeStyle = "rgba(2,4,12,0.75)"; ctx.lineWidth = 3*k;
+  const readouts = ["Altitude " + fmt(Math.max(cur.h,0)/1000) + " km",
+                    "Speed " + fmt(cur.v) + " m/s",
+                    "Downrange " + fmt(Math.max(cur.down,0)/1000) + " km"];
+  readouts.forEach((r, i) => { const y = (20 + 21*i)*k + 6;
+    ctx.strokeText(r, W-16, y); ctx.fillText(r, W-16, y); });
   const phaseNames = {0:"On pad",1:"Stage 1 burn",2:"Stage 2 burn",3:"Coast to apogee",4:"Circularization burn",5:"Flight complete"};
   document.getElementById("phaseLab").textContent = phaseNames[animT <= 0 ? 0 : cur.phase] || "";
   document.getElementById("clock").textContent = "T+" + fmt(animT) + " s";
 }
 function drawChart(){
   const cv = document.getElementById("chart"), ctx = cv.getContext("2d");
-  const W = cv.width, H = cv.height;
+  const W = cv.width, H = cv.height, k = labelScale(cv);
   ctx.fillStyle = "#0a0f22"; ctx.fillRect(0, 0, W, H);
   const a = sim.samples;
   const tMax = Math.max(a[a.length-1].t, 60);
   const hMax = Math.max(...a.map(s => s.h), 100000) * 1.08;
   const vMax = Math.max(...a.map(s => s.v), 1000) * 1.08;
-  const L = 76, R = W-76, T = 36, B = H-40;
+  const L = 76*k, R = W-76*k, T = 36*k, B = H-40*k;
   const X = t => L + (R-L)*t/tMax;
   ctx.strokeStyle = "rgba(255,255,255,0.18)"; ctx.lineWidth = 1;
-  ctx.font = "12px system-ui";
+  ctx.font = (12*k) + "px system-ui";
   for(let i = 0; i <= 4; i++){
     const y = T + (B-T)*i/4;
     ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(R, y); ctx.stroke();
     ctx.fillStyle = "#ffb454"; ctx.textAlign = "right";
-    ctx.fillText(fmt(hMax/1000*(1-i/4)), L-6, y+4);
+    ctx.fillText(fmt(hMax/1000*(1-i/4)), L-6*k, y+4*k);
     ctx.fillStyle = "#5ec8ff"; ctx.textAlign = "left";
-    ctx.fillText((vMax/1000*(1-i/4)).toFixed(1), R+6, y+4);
+    ctx.fillText((vMax/1000*(1-i/4)).toFixed(1), R+6*k, y+4*k);
   }
   ctx.fillStyle = "#9fb0d0"; ctx.textAlign = "center";
-  ctx.fillText("Time (s)", (L+R)/2, H-12);
+  ctx.fillText("Time (s)", (L+R)/2, H-12*k);
   ctx.textAlign = "left"; ctx.fillStyle = "#ffb454";
-  ctx.fillText("Altitude (km)", L, 14);
+  ctx.fillText("Altitude (km)", L, 14*k);
   ctx.textAlign = "right"; ctx.fillStyle = "#5ec8ff";
-  ctx.fillText("Speed (km/s)", R, 14);
+  ctx.fillText("Speed (km/s)", R, 14*k);
   const line = (get, max, colour) => {
     ctx.strokeStyle = colour; ctx.lineWidth = 2.2; ctx.beginPath();
     a.forEach((s, i) => {
@@ -560,6 +568,8 @@ function drawChart(){
   ctx.beginPath(); ctx.arc(X(cur.t), B-(B-T)*Math.min(Math.max(cur.h,0)/hMax,1), 4, 0, 2*Math.PI); ctx.fill();
   ctx.beginPath(); ctx.arc(X(cur.t), B-(B-T)*Math.min(cur.v/vMax,1), 4, 0, 2*Math.PI); ctx.fill();
 }
+let resizeTimer = null;
+window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { drawScene(); drawChart(); }, 120); });
 function frame(ts){
   if(!playing) return;
   if(lastFrame === null) lastFrame = ts;

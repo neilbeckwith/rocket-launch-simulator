@@ -330,7 +330,7 @@
 
     <footer>
       <p>Companion to <a href="https://neilbeckwith.github.io/rocket-launch-simulator/">Rocket Launch Simulator</a>, the interactive model this quiz is drawn from. Flight numbers describe the simulator's default LOX/RP-1 flight to a 300 km target unless a question says otherwise, and they change when the sliders move.</p>
-      <p>Sources: Fédération Aéronautique Internationale (n.d.); Humble, Henry, and Larson (1995); National Oceanic and Atmospheric Administration et al. (1976); Sutton and Biblarz (2017); Wertz, Everett, and Puschell (2011).</p>
+      <p>Sources: SpaceX (n.d.); Fédération Aéronautique Internationale (n.d.); Humble, Henry, and Larson (1995); National Oceanic and Atmospheric Administration et al. (1976); Sutton and Biblarz (2017); Wertz, Everett, and Puschell (2011).</p>
     </footer>
 
     <script>
@@ -339,78 +339,78 @@
                 "topic": "Liftoff",
                 "q": "On the default flight, what is the liftoff thrust-to-weight ratio, and how does it compare with typical orbital launchers?",
                 "options": [
-                        "1.58, near the top of the typical 1.2–1.6 range",
+                        "1.56, near the top of the typical 1.2–1.6 range",
                         "1.20, at the bottom of the typical 1.2–1.6 range",
                         "2.60, well above the typical 1.2–1.6 range",
                         "5.00, well above the typical 1.2–1.6 range"
                 ],
                 "correct": 0,
-                "explain": "Thrust-to-weight ratio is thrust divided by liftoff weight, and the default flight lifts off at 1.58 with 2,300 kN of thrust. Typical orbital launchers lift off between about 1.2 and 1.6: below about 1.2, gravity loss grows quickly, and far above 1.6, max-Q and acceleration loads grow. The 2.60 is the default mixture ratio, and 5.00 is the peak acceleration in g.",
+                "explain": "Thrust-to-weight ratio is thrust divided by liftoff weight, and the default flight lifts off at 1.56 with about 7,240 kN of sea-level thrust. Typical orbital launchers lift off between about 1.2 and 1.6: below about 1.2, gravity loss grows quickly, and far above 1.6, max-Q and acceleration loads grow. The 2.60 is the default mixture ratio, and 5.00 is the peak acceleration in g.",
                 "source": "Default flight in the Rocket Launch Simulator; Sutton and Biblarz (2017), propulsion background"
         },
         {
                 "topic": "Delta-v budget",
                 "q": "How do the default flight's delta-v capability and delta-v required compare?",
                 "options": [
-                        "Capability 9,586 m/s, required 8,894 m/s",
-                        "Capability 8,894 m/s, required 9,586 m/s",
+                        "Capability 9,946 m/s, required 9,370 m/s",
+                        "Capability 9,370 m/s, required 9,946 m/s",
                         "Capability 9,400 m/s, required 7,800 m/s",
                         "Capability 1,052 m/s, required 112 m/s"
                 ],
                 "correct": 0,
-                "explain": "The rocket equation gives the default vehicle 9,586 m/s of delta-v capability. The flight requires 8,894 m/s: circular speed at the 300 km target plus gravity loss of 1,052 m/s and drag loss of 112 m/s. Capability exceeds the requirement by about 692 m/s, which is the margin that leaves propellant in the tanks at insertion.",
+                "explain": "The rocket equation gives the default two-stage vehicle 9,946 m/s of delta-v capability. The flight requires 9,370 m/s: circular speed at the 300 km target plus gravity loss of 1,471 m/s, drag loss of 19 m/s, and steering loss of 150 m/s. Capability exceeds the requirement by about 576 m/s, which is the margin that leaves propellant in the tanks at insertion.",
                 "source": "Default flight in the Rocket Launch Simulator; Sutton and Biblarz (2017); Wertz et al. (2011)"
         },
         {
                 "topic": "Flight losses",
                 "q": "Which loss costs the default flight more delta-v, and by how much?",
                 "options": [
-                        "Gravity loss, 1,052 m/s against 112 m/s of drag loss",
-                        "Drag loss, 1,052 m/s against 112 m/s of gravity loss",
-                        "Gravity loss and drag loss, 112 m/s each",
-                        "Drag loss, 9,586 m/s against 8,894 m/s of gravity loss"
+                        "Gravity loss, 1,471 m/s against 19 m/s of drag loss",
+                        "Drag loss, 1,471 m/s against 19 m/s of gravity loss",
+                        "Gravity loss and drag loss, 19 m/s each",
+                        "Drag loss, 9,946 m/s against 9,370 m/s of gravity loss"
                 ],
                 "correct": 0,
-                "explain": "Gravity loss is 1,052 m/s on the default flight, roughly nine times the drag loss of 112 m/s. Gravity loss builds up while thrust is spent climbing instead of gaining horizontal speed, which is why the gravity turn bends the flight path toward horizontal. Drag loss stays smaller because the vehicle passes through thick air quickly, though a blunt vehicle or a steep, fast climb raises it.",
+                "explain": "Gravity loss is 1,471 m/s on the default flight, far larger than the drag loss of 19 m/s. Gravity loss builds up while thrust is spent climbing instead of gaining horizontal speed, which is why the gravity turn bends the flight path toward horizontal. Drag loss stays smaller because the vehicle passes through thick air quickly, though a blunt vehicle or a steep, fast climb raises it.",
                 "source": "Default flight in the Rocket Launch Simulator; Wertz et al. (2011)"
         },
         {
                 "topic": "Loads: max-Q and acceleration",
                 "q": "Which pair describes the peak loads on the default flight?",
                 "options": [
-                        "Max-Q of 46 kPa at 12 km altitude, and peak acceleration of 5.0 g",
-                        "Max-Q of 60 kPa at 100 km altitude, and peak acceleration of 5.0 g",
-                        "Max-Q of 46 kPa at 300 km altitude, and peak acceleration of 1.58 g",
-                        "Max-Q of 112 kPa at 12 km altitude, and peak acceleration of 9.4 g"
+                        "Max-Q of 32 kPa at 10 km altitude, and peak acceleration of 4.5 g",
+                        "Max-Q of 45 kPa at 100 km altitude, and peak acceleration of 4.5 g",
+                        "Max-Q of 32 kPa at 300 km altitude, and peak acceleration of 1.56 g",
+                        "Max-Q of 119 kPa at 10 km altitude, and peak acceleration of 9.4 g"
                 ],
                 "correct": 0,
-                "explain": "Max-Q, the peak dynamic pressure, reaches 46 kPa at 12 km altitude, where speed is already high but the air is still thick. That stays under the simulator's illustrative structural warning threshold of 60 kPa. Peak acceleration is 5.0 g because the liquid engine throttles to cap acceleration at 5 g in this model.",
+                "explain": "Max-Q, the peak dynamic pressure, reaches 32 kPa at 10 km altitude, where speed is already high but the air is still thick. That stays under the simulator's warning threshold of 45 kPa, and the engine throttles through a max-Q bucket. Peak acceleration is 4.5 g because the liquid engines throttle to cap acceleration at 4.5 g in this model.",
                 "source": "Default flight in the Rocket Launch Simulator; National Oceanic and Atmospheric Administration et al. (1976), standard atmosphere"
         },
         {
                 "topic": "Flight timeline",
-                "q": "On the default flight, when do main engine cutoff and orbit insertion happen?",
+                "q": "On the default flight, when do stage separation and orbit insertion happen?",
                 "options": [
-                        "Cutoff at T+216 s, insertion at T+556 s",
-                        "Cutoff at T+556 s, insertion at T+216 s",
-                        "Cutoff at T+216 s, insertion at T+300 s",
-                        "Cutoff at T+100 s, insertion at T+300 s"
+                        "Separation at T+147 s, insertion at T+769 s",
+                        "Separation at T+769 s, insertion at T+147 s",
+                        "Separation at T+147 s, insertion at T+300 s",
+                        "Separation at T+100 s, insertion at T+300 s"
                 ],
                 "correct": 0,
-                "explain": "Main engine cutoff comes at T+216 s, when the predicted apogee reaches the 300 km target. The vehicle then coasts to apogee and burns horizontally to circularize, cutting off when perigee reaches 95% of the target. Insertion is complete at T+556 s, so much of the flight is spent coasting rather than burning.",
+                "explain": "Stage 1 cutoff and separation come at T+147 s, at 84 km altitude and 2,883 m/s. Stage 2 shuts down at T+431 s when predicted apogee reaches the target, coasts to apogee, then circularizes. Insertion is complete at T+769 s.",
                 "source": "Default flight and model description in the Rocket Launch Simulator; Wertz et al. (2011)"
         },
         {
                 "topic": "Achieved orbit",
                 "q": "The default flight targets a 300 km orbit. What orbit does it achieve, and with how much propellant left?",
                 "options": [
-                        "286 × 649 km, with 802 kg of propellant remaining",
-                        "649 × 286 km, with 802 kg of propellant remaining",
-                        "300 × 300 km, with 802 kg of propellant remaining",
-                        "286 × 649 km, with 140,000 kg of propellant remaining"
+                        "295 × 325 km, with 4,228 kg of propellant remaining",
+                        "325 × 295 km, with 4,228 kg of propellant remaining",
+                        "300 × 300 km, with 4,228 kg of propellant remaining",
+                        "295 × 325 km, with 432,670 kg of propellant remaining"
                 ],
                 "correct": 0,
-                "explain": "The achieved orbit is 286 × 649 km, perigee by apogee, against the 300 km target, with 802 kg of propellant remaining as margin. Perigee must stay well above the atmosphere, roughly 150 km or higher, for the orbit to persist. The 140,000 kg is the propellant load at liftoff, nearly all of which is burned on the way up.",
+                "explain": "The achieved orbit is 295 × 325 km, perigee by apogee, against the 300 km target, with 4,228 kg of second-stage propellant remaining. Perigee must stay well above the atmosphere for the orbit to persist.",
                 "source": "Default flight in the Rocket Launch Simulator; Wertz et al. (2011)"
         },
         {
@@ -419,11 +419,11 @@
                 "options": [
                         "LOX/LH2 (hydrogen), about 420–465 s",
                         "LOX/CH4 (methane), about 340–380 s",
-                        "LOX/RP-1 (kerosene), about 300–350 s",
-                        "Solid APCP, about 250–295 s"
+                        "LOX/RP-1 (kerosene), about 300–355 s",
+                        "Solid APCP, about 250–300 s"
                 ],
                 "correct": 0,
-                "explain": "Hydrogen and liquid oxygen give the highest specific impulse of any chemical combination in the simulator, about 420–465 s in vacuum, but hydrogen is bulky and deeply cryogenic. Methane sits at about 340–380 s, kerosene at about 300–350 s, and solid APCP at about 250–295 s. Higher specific impulse means more delta-v from every kilogram of propellant.",
+                "explain": "Hydrogen and liquid oxygen give the highest specific impulse of any chemical combination in the simulator, about 420–465 s in vacuum, but hydrogen is bulky and deeply cryogenic. Methane sits at about 340–380 s, kerosene at about 300–355 s, and solid APCP at about 250–300 s. Higher specific impulse means more delta-v from every kilogram of propellant.",
                 "source": "Sutton and Biblarz (2017); Humble et al. (1995), as compiled in the Rocket Launch Simulator"
         },
         {
@@ -436,7 +436,7 @@
                         "Burn a mixture of oxidizer, aluminium fuel, and binder"
                 ],
                 "correct": 0,
-                "explain": "Solid APCP is oxidizer, aluminium fuel, and binder cast into the motor case. It is simple and dense, but once lit it cannot throttle, shut down, or restart, so the simulator gives it one burn to depletion and no circularization burn. A liquid engine, by contrast, throttles to cap acceleration at 5 g and can shut down and restart for the circularization burn.",
+                "explain": "Solid APCP is oxidizer, aluminium fuel, and binder cast into the motor case. It is simple and dense, but once lit it cannot throttle, shut down, or restart, so each solid stage burns to depletion with no precise circularization cutoff. Liquid engines throttle, shut down, coast, and restart for circularization.",
                 "source": "Sutton and Biblarz (2017), as stated in the Rocket Launch Simulator"
         },
         {
@@ -446,23 +446,23 @@
                         "100 km; about 9.4 km/s, including about 7.8 km/s of orbital speed plus losses",
                         "300 km; about 7.8 km/s in total",
                         "100 km; about 7.8 km/s in total, with no losses",
-                        "12 km; about 9,586 m/s on every flight"
+                        "12 km; about 9,946 m/s on every flight"
                 ],
                 "correct": 0,
-                "explain": "The Kármán line at 100 km is the conventional boundary of space, well below the default 300 km target orbit. Reaching low Earth orbit takes roughly 9.4 km/s of delta-v: about 7.8 km/s of orbital speed plus gravity, drag, and steering losses. Crossing into space is the easy part; staying there takes the speed. The 12 km is where max-Q occurs on the default flight.",
+                "explain": "The Kármán line at 100 km is the conventional boundary of space, well below the default 300 km target orbit. Reaching low Earth orbit takes roughly 9.4 km/s of delta-v: about 7.8 km/s of orbital speed plus gravity, drag, and steering losses. Crossing into space is the easy part; staying there takes the speed. The 10 km is where max-Q occurs on the default flight.",
                 "source": "Fédération Aéronautique Internationale (n.d.); Wertz et al. (2011)"
         },
         {
                 "topic": "The model's largest simplification",
                 "q": "What is the simulator's largest simplification, stated in its model section?",
                 "options": [
-                        "The vehicle is a single equivalent stage, with the benefit of staging folded into the dry mass slider",
-                        "The vehicle drops stages partway up, shedding dry mass as real launchers do",
+                        "Earth rotation, lift, propellant residuals, and stage recovery reserves are not modelled",
+                        "Gravity is constant with altitude and drag coefficient never changes with Mach number",
                         "Gravity is switched off once the vehicle passes the Kármán line",
                         "Earth rotation and launch-site latitude are fully modelled"
                 ],
                 "correct": 0,
-                "explain": "Real orbital launchers drop stages to shed dry mass; the simulator instead flies a single equivalent stage and folds that benefit into the dry mass slider, which it calls the model's largest simplification. Earth rotation, launch-site latitude, and propellant residuals are not modelled either. The simplifications are stated plainly so the numbers are read as illustrative, not as a design.",
+                "explain": "The simulator now flies two stages with separation, altitude-varying gravity and specific impulse, and Mach-dependent drag. It still omits Earth rotation, lift, residuals, recovery reserves, and structural flexibility, so the numbers are illustrative, not a design.",
                 "source": "Model section of the Rocket Launch Simulator; Humble et al. (1995), propulsion design background"
         }
 ];

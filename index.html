@@ -61,7 +61,13 @@
 <main>
   <section>
     <h2>The flight</h2>
-    <canvas id="scene" width="880" height="560" aria-label="Animated launch scene"></canvas>
+    <canvas id="scene" width="880" height="560" aria-label="Animated launch scene" style="touch-action:none"></canvas>
+    <div class="controls">
+      <button id="view3dBtn" class="primary">3D view</button>
+      <button id="view2dBtn">2D view</button>
+      <label><input type="checkbox" id="followChk" checked style="width:auto"> Auto-follow rocket</label>
+      <span class="small" id="camHint">Drag on the scene to orbit the camera.</span>
+    </div>
     <div class="controls">
       <button id="playBtn" class="primary">▶ Launch</button>
       <button id="resetBtn">Reset</button>
@@ -110,7 +116,7 @@
 
   <section class="wide">
     <h2>The model, stated plainly</h2>
-    <p>The vehicle has two stages. Stage 1 burns, separates, and drops its dry mass; stage 2 burns toward a transfer ellipse, shuts down when predicted apogee reaches the target, coasts to apogee, then burns horizontally to circularize. The flight is integrated in two dimensions around a spherical Earth with a fourth-order Runge-Kutta integrator at a 0.1 s time step. Steering is a smooth pitch programme: vertical liftoff, a small pitch kick, then a gravity turn limited by angle of attack in thick air. Liquid engines throttle for a 4.5 <em>g</em> acceleration cap and a max-Q throttle bucket; both limits are illustrative. A solid APCP stage cannot throttle, shut down, or restart, so solid stages burn to depletion with a regressive thrust profile and no precise circularization cutoff.</p>
+    <p>The vehicle has two stages. Stage 1 burns, separates, and drops its dry mass; stage 2 burns toward a transfer ellipse, shuts down when predicted apogee reaches the target, coasts to apogee, then burns horizontally to circularize. The flight is integrated in two dimensions around a spherical Earth with a fourth-order Runge-Kutta integrator at a 0.1 s time step. Steering is a gravity turn: vertical liftoff for about 8 s, a pitch kick of about 3 degrees, then thrust held along the velocity vector at near-zero angle of attack while gravity bends the flight path toward horizontal. On the default flight the flight-path angle is about 60 degrees at max-Q and about 24 degrees at stage separation, in line with published Falcon 9 class ascent timelines (Spaceflight Now, 2014). The rocket is therefore still pitched well above horizontal at T+129 s, roughly 27 degrees, and only approaches horizontal during the second-stage burn. Liquid engines throttle for a 4.5 <em>g</em> acceleration cap and a max-Q throttle bucket; both limits are illustrative. A solid APCP stage cannot throttle, shut down, or restart, so solid stages burn to depletion with a regressive thrust profile and no precise circularization cutoff.</p>
     <div class="eq">Delta-v by stage: Δv = I<sub>sp,1</sub>g<sub>0</sub> ln(m<sub>0</sub>/(m<sub>0</sub>-m<sub>p1</sub>)) + I<sub>sp,2</sub>g<sub>0</sub> ln(m<sub>upper</sub>/(m<sub>payload</sub>+m<sub>dry2</sub>))</div>
     <div class="eq">Mass flow ṁ = F<sub>vac</sub>/(I<sub>sp,vac</sub>g<sub>0</sub>); thrust F = ṁ I<sub>sp</sub>(h)g<sub>0</sub>, with I<sub>sp</sub> rising from sea-level to vacuum value as ambient pressure falls</div>
     <div class="eq">Gravity g(h) = μ/(R<sub>E</sub>+h)², μ = 3.986004418×10<sup>14</sup> m³/s², R<sub>E</sub> = 6,371 km</div>
@@ -124,6 +130,7 @@
     <p>Fédération Aéronautique Internationale. (n.d.). <em>The Kármán line</em>. https://www.fai.org/page/karman-line</p>
     <p>Humble, R. W., Henry, G. N., &amp; Larson, W. J. (1995). <em>Space propulsion analysis and design</em>. McGraw-Hill.</p>
     <p>National Oceanic and Atmospheric Administration, National Aeronautics and Space Administration, &amp; United States Air Force. (1976). <em>U.S. standard atmosphere, 1976</em> (NOAA-S/T 76-1562). U.S. Government Printing Office.</p>
+    <p>Spaceflight Now. (2014). <em>Falcon 9 launch timeline</em>. https://www.spaceflightnow.com/falcon9/013/launchtimeline.html</p>
     <p>SpaceX. (n.d.). <em>Falcon 9</em>. https://www.spacex.com/vehicles/falcon-9</p>
     <p>Sutton, G. P., &amp; Biblarz, O. (2017). <em>Rocket propulsion elements</em> (9th ed.). Wiley.</p>
     <p>Wertz, J. R., Everett, D. F., &amp; Puschell, J. J. (Eds.). (2011). <em>Space mission engineering: The new SMAD</em>. Microcosm Press.</p>
@@ -176,7 +183,7 @@ function simulate(p){
   perigee:null,apogee:null,propLeft:p.s1prop+p.s2prop,verdict:"",verdictClass:"bad",reason:"",liftoffMass:m.m0};
  const samples=[];
  if(summary.twr<=1){summary.verdict="Cannot lift off";summary.reason="Sea-level thrust-to-weight ratio is "+summary.twr.toFixed(2)+", at or below 1, so thrust does not exceed weight.";
-  samples.push({t:0,x:0,y:RE,vx:0,vy:0,m:m.m0,h:0,v:0,down:0,thrust:0,theta:Math.PI/2,phase:0,stage:1,q:0,mach:0});
+  samples.push({t:0,x:0,y:RE,vx:0,vy:0,m:m.m0,h:0,v:0,down:0,thrust:0,theta:Math.PI/2,gamma:Math.PI/2,phase:0,stage:1,q:0,mach:0});
   summary.dvRequired=summary.vCirc;return{samples,summary};}
  // state: x,y,vx,vy, stage1 propellant, stage2 propellant
  let s=[0,RE,0,0,p.s1prop,p.s2prop],t=0,phase=1,endT=null;const dt=0.1;
@@ -207,17 +214,22 @@ function simulate(p){
    }
    const mdot=mdotFull*throttle;T=mdot*isp*G0;
    if(stage===1)dm1=-mdot;else dm2=-mdot;
-   // Smooth pitch programme: vertical, small kick, then gravity turn.
+   // Gravity turn: vertical rise, a small pitch kick (about 3 degrees,
+   // scaled by the aggressiveness slider), then thrust held along the
+   // velocity vector so gravity bends the flight path toward horizontal
+   // at near-zero angle of attack. Stage 2 pitches gradually toward
+   // horizontal; circularization is horizontal.
    let desired;
    if(t<8||h<250)desired=Math.PI/2;
-   else{
-     const kick=clamp((t-8)/25,0,1);
-     let profile=(90*Math.PI/180)*Math.exp(-Math.max(h,0)/(30000/p.aggr)); if(phase===2) profile=clamp(Math.atan2(target-h,400000),0,0.35); if(phase===4) profile=0;
-     desired=Math.min(Math.PI/2-kick*0.08,clamp(profile,0,Math.PI/2));
-     
+   else if(phase===1){
+     const kick=clamp((t-8)/20,0,1)*3.1*(0.75+0.25*p.aggr)*Math.PI/180;
+     desired=gamma-kick*(h<20000?1:Math.exp(-(h-20000)/30000));
    }
+   else if(phase===2)desired=clamp(Math.atan2(target-h,800000),0,0.21);
+   else if(phase===4)desired=0;
+   else desired=gamma;
    const q=0.5*atm.rho*vrel*vrel;
-   const aoaMax=(q>20000?2.5:q>2000?6:18)*Math.PI/180;
+   const aoaMax=(q>20000?2.5:q>2000?4:10)*Math.PI/180;
    theta=v<60?desired:clamp(desired,gamma-aoaMax,gamma+aoaMax); if(phase!==3)theta=Math.max(theta,-0.02);
    const tx=Math.cos(theta)*ex+Math.sin(theta)*ux,ty=Math.cos(theta)*ey+Math.sin(theta)*uy;
    ax+=T/mass*tx;ay+=T/mass*ty;
@@ -229,7 +241,7 @@ function simulate(p){
   if(phase===1&&pr1<=0){summary.meco={t,h,v};phase=2;summary.sep={t,h,v};}
   const vup=vx*x/r+vy*y/r;
   if(phase===2&&!c.solid&&orb.perigee>=0.92*target&&orb.apogee<=1.2*target){phase=5;summary.insertion={t,h,v,propLeft:Math.max(pr2,0)};endT=t;}
-  else if(phase===2&&!c.solid&&orb.apogee>=target&&h>70000&&vup>0){phase=3;summary.seco={t,h,v};}
+  else if(phase===2&&!c.solid&&orb.apogee>=target&&h>70000&&vup>0&&vup<0.10*v){phase=3;summary.seco={t,h,v};}
   else if(phase===3&&vup<=0&&h>100000){phase=4;summary.circStart={t,h,v};}
   else if(phase===4&&orb.perigee>=0.97*target&&orb.e<0.035){phase=5;summary.insertion={t,h,v,propLeft:Math.max(pr2,0)};endT=t;}
   if((phase===2||phase===4)&&pr2<=0&&!summary.burnout){summary.burnout={t,h,v};phase=5;endT=t;}
@@ -243,7 +255,7 @@ function simulate(p){
     summary.peakG=Math.max(summary.peakG,cur.T/cur.mass/G0);
   }
   if(samples.length===0||t-samples[samples.length-1].t>=0.999){
-    samples.push({t,x,y,vx,vy,m:cur.mass,h,v,down:RE*Math.atan2(x,y),thrust:cur.T,theta:cur.theta,phase,stage:cur.stage,q,mach:cur.mach});
+    samples.push({t,x,y,vx,vy,m:cur.mass,h,v,down:RE*Math.atan2(x,y),thrust:cur.T,theta:cur.theta,gamma:cur.gamma,phase,stage:cur.stage,q,mach:cur.mach});
   }
   const f=ss=>deriv(ss,t).d;
   const k1=f(s),s2=s.map((z,i)=>z+k1[i]*dt/2),k2=f(s2),s3=s.map((z,i)=>z+k2[i]*dt/2),k3=f(s3),s4=s.map((z,i)=>z+k3[i]*dt),k4=f(s4);
@@ -283,6 +295,7 @@ const SLIDERS = [
 ];
 const params={prop:"rp1"};SLIDERS.forEach(s=>params[s.id]=s.def);
 let sim=null,animT=0,playing=false,lastFrame=null;
+let viewMode="3d",camYaw=-0.55,camPitch=0.38,followCam=true;
 function fmt(n,d=0){return n.toLocaleString("en-CA",{minimumFractionDigits:d,maximumFractionDigits:d});}
 function currentParams(){const p={...params};p.s1thrust=sliderEls.s1thrust.value*1000;p.s2thrust=sliderEls.s2thrust.value*1000;return p;}
 const sliderEls={};
@@ -398,6 +411,7 @@ function sampleAt(t){
 // the shrink factor (capped) to keep them near their stated size.
 function labelScale(cv){ return Math.min(2.4, Math.max(1, 880/(cv.clientWidth || 880))); }
 function drawScene(){
+  if(viewMode==="3d"){ drawScene3D(); return; }
   const cv = document.getElementById("scene"), ctx = cv.getContext("2d");
   const W = cv.width, H = cv.height, k = labelScale(cv);
   const p = currentParams();
@@ -528,13 +542,169 @@ function drawScene(){
   ctx.strokeStyle = "rgba(2,4,12,0.75)"; ctx.lineWidth = 3*k;
   const readouts = ["Altitude " + fmt(Math.max(cur.h,0)/1000) + " km",
                     "Speed " + fmt(cur.v) + " m/s",
-                    "Downrange " + fmt(Math.max(cur.down,0)/1000) + " km"];
+                    "Downrange " + fmt(Math.max(cur.down,0)/1000) + " km",
+                    "Pitch " + fmt(cur.theta*180/Math.PI) + "°, flight path " + fmt((cur.gamma??cur.theta)*180/Math.PI) + "°"];
   readouts.forEach((r, i) => { const y = (20 + 21*i)*k + 6;
     ctx.strokeText(r, W-16, y); ctx.fillText(r, W-16, y); });
   const phaseNames = {0:"On pad",1:"Stage 1 burn",2:"Stage 2 burn",3:"Coast to apogee",4:"Circularization burn",5:"Flight complete"};
   document.getElementById("phaseLab").textContent = phaseNames[animT <= 0 ? 0 : cur.phase] || "";
   document.getElementById("clock").textContent = "T+" + fmt(animT) + " s";
 }
+
+// ---- 3D view: custom canvas projection, no external dependencies ----
+// World units are km. Altitude is exaggerated 2.2x so the ascent is
+// legible against thousands of km of downrange; the Earth surface is a
+// curved grid (spherical drop), atmosphere layers are translucent
+// shells, and the trajectory lies in the downrange-altitude plane.
+const ALT_EX = 2.2;
+function drawScene3D(){
+  const cv = document.getElementById("scene"), ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height, k = labelScale(cv);
+  const p = currentParams();
+  const cur = sampleAt(animT);
+  const maxDown = Math.max(...sim.samples.map(s2 => s2.down), 200000)/1000;
+  const grad = ctx.createLinearGradient(0,0,0,H);
+  grad.addColorStop(0,"#02040c"); grad.addColorStop(0.6,"#0a1a3d"); grad.addColorStop(1,"#1d3a63");
+  ctx.fillStyle = grad; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle = "rgba(255,255,255,0.8)";
+  let seed = 42; const rnd = () => { seed=(seed*1103515245+12345)%2147483648; return seed/2147483648; };
+  for(let i=0;i<160;i++){ const sx=rnd()*W, sy=rnd()*H*0.6;
+    ctx.globalAlpha = 0.25+0.75*(1-sy/(H*0.6)); ctx.fillRect(sx,sy,1.6,1.6); }
+  ctx.globalAlpha = 1;
+  // camera target and scale
+  const rocketW = [Math.max(cur.down,0)/1000, Math.max(cur.h,0)/1000*ALT_EX, 0];
+  let target, scale;
+  if(followCam){
+    target = rocketW;
+    const span = 460 + Math.min(animT,600)*2.4; // km of world across view, grows with flight
+    scale = W/span;
+  } else {
+    target = [maxDown*0.42, p.targetKm*ALT_EX*0.42, 0];
+    scale = W/(maxDown*1.15);
+  }
+  const cyaw=Math.cos(camYaw), syaw=Math.sin(camYaw), cpit=Math.cos(camPitch), spit=Math.sin(camPitch);
+  function proj(pt){
+    let x=pt[0]-target[0], y=pt[1]-target[1], z=pt[2]-target[2];
+    let x1=x*cyaw - z*syaw, z1=x*syaw + z*cyaw;      // yaw about vertical
+    let y2=y*cpit - z1*spit, z2=y*spit + z1*cpit;    // pitch
+    const persp = 1400/(1400+z2*scale*0.55);
+    return [W/2 + x1*scale*persp, H*0.56 - y2*scale*persp, z2, persp];
+  }
+  function line3(pts, style, width, dash){
+    ctx.strokeStyle=style; ctx.lineWidth=width; ctx.setLineDash(dash||[]);
+    ctx.beginPath();
+    pts.forEach((pt,i)=>{ const q=proj(pt); i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]); });
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+  const surfY = x => -(x*x)/(2*6371)*ALT_EX; // spherical Earth drop, exaggerated with altitude
+  const x0 = followCam ? Math.max(0, rocketW[0]-900) : -150;
+  const x1 = followCam ? rocketW[0]+900 : maxDown+250;
+  const zHalf = followCam ? 300 : 900;
+  // atmosphere shells (translucent bands at layer altitudes)
+  const layers=[[50,"rgba(127,178,217,0.10)"],[100,"rgba(255,180,84,0.10)"],[200,"rgba(94,200,255,0.07)"],[p.targetKm,"rgba(74,222,128,0.08)"]];
+  for(const [alt,col] of layers){
+    const y=alt*ALT_EX, pts=[];
+    for(let x=x0;x<=x1;x+=Math.max(40,(x1-x0)/24)) pts.push([x, y+surfY(x)*0.25, -zHalf]);
+    const pts2=pts.map(pt=>[pt[0],pt[1],zHalf]).reverse();
+    ctx.fillStyle=col; ctx.beginPath();
+    pts.concat(pts2).forEach((pt,i)=>{ const q=proj(pt); i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]); });
+    ctx.closePath(); ctx.fill();
+  }
+  // curved Earth surface grid
+  for(let z=-zHalf; z<=zHalf; z+=zHalf/4){
+    const pts=[]; for(let x=x0;x<=x1;x+=Math.max(30,(x1-x0)/36)) pts.push([x,surfY(x),z]);
+    line3(pts, z===0?"rgba(120,200,140,0.55)":"rgba(90,160,110,0.30)", z===0?1.8:1.1);
+  }
+  for(let x=Math.ceil(x0/250)*250; x<=x1; x+=250){
+    line3([[x,surfY(x),-zHalf],[x,surfY(x),zHalf]], "rgba(90,160,110,0.28)", 1.1);
+  }
+  // ground shading strip along centreline
+  ctx.fillStyle="rgba(46,74,46,0.35)"; ctx.beginPath();
+  const gpts=[]; for(let x=x0;x<=x1;x+=Math.max(30,(x1-x0)/36)) gpts.push([x,surfY(x),-zHalf]);
+  gpts.concat(gpts.map(pt=>[pt[0],pt[1],zHalf]).reverse())
+      .forEach((pt,i)=>{ const q=proj(pt); i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]); });
+  ctx.closePath(); ctx.fill();
+  // altitude layer labels at left
+  ctx.font="600 "+(12*k)+"px system-ui"; ctx.textAlign="left";
+  ctx.lineWidth=3*k; ctx.strokeStyle="rgba(2,4,12,0.75)"; ctx.fillStyle="rgba(232,236,246,0.92)";
+  for(const [alt] of layers){
+    const q=proj([followCam?rocketW[0]-260:0, alt*ALT_EX, -zHalf*0.7]);
+    const lab = alt===100?"Kármán line 100 km":(alt===p.targetKm?"Target "+alt+" km":alt+" km");
+    if(q[1]>110*k&&q[1]<H-10){ ctx.textAlign="right"; ctx.strokeText(lab,W-14,q[1]); ctx.fillText(lab,W-14,q[1]); ctx.textAlign="left"; }
+  }
+  // trajectory: full faint, flown bright
+  const traj = sim.samples.map(s2=>[Math.max(s2.down,0)/1000, Math.max(s2.h,0)/1000*ALT_EX, 0]);
+  line3(traj, "rgba(94,200,255,0.40)", 1.8);
+  line3(traj.filter((_,i)=>sim.samples[i].t<=animT), "#ffb454", 3);
+  // event markers
+  ctx.font="600 "+(11*k)+"px system-ui";
+  const events=[];
+  if(sim.summary.sep)events.push([sim.summary.sep.t,"MECO / sep"]);
+  if(sim.summary.seco)events.push([sim.summary.seco.t,"SECO"]);
+  if(sim.summary.insertion)events.push([sim.summary.insertion.t,"Insertion"]);
+  for(const [et,lab] of events){ const e=sampleAt(et);
+    const q=proj([Math.max(e.down,0)/1000, Math.max(e.h,0)/1000*ALT_EX, 0]);
+    if(q[0]<-60||q[0]>W+60||q[1]<-40||q[1]>H+40) continue;
+    ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(q[0],q[1],3.5*k,0,2*Math.PI); ctx.fill();
+    ctx.strokeStyle="rgba(2,4,12,0.8)"; ctx.textAlign="left";
+    ctx.strokeText(lab,q[0]+8*k,q[1]-6*k); ctx.fillText(lab,q[0]+8*k,q[1]-6*k);
+  }
+  // launch pad tower
+  line3([[0,0,0],[0,26,0]], "#c8ccd4", 2.5);
+  // rocket: body axis along pitch theta in the trajectory plane, fins
+  // offset in z for depth. Size is in world km but floored so it stays
+  // clearly visible on a phone.
+  const th=cur.theta, dir=[Math.cos(th),Math.sin(th),0], perp=[-Math.sin(th),Math.cos(th),0];
+  const L=Math.max(34/scale, followCam?26:80); // half-length, km world units
+  const R=L*0.20;
+  const at=(a,b,c)=>[rocketW[0]+dir[0]*a+perp[0]*b, rocketW[1]+dir[1]*a+perp[1]*b, c];
+  // plume
+  if(animT>0 && cur.thrust>0 && (cur.phase===1||cur.phase===2||cur.phase===4)){
+    const rated = cur.phase===1?p.s1thrust:p.s2thrust;
+    const frac = rated>0?Math.min(Math.max(cur.thrust/rated,0),1):0;
+    const flick=1+0.18*Math.sin(animT*37);
+    const tip=proj(at(-L-(0.7+1.5*frac)*L*flick,0,0));
+    const bl=proj(at(-L,R*0.8,0)), br=proj(at(-L,-R*0.8,0));
+    const pg=ctx.createLinearGradient(bl[0],bl[1],tip[0],tip[1]);
+    pg.addColorStop(0,"rgba(255,240,200,0.95)"); pg.addColorStop(0.4,"rgba(255,160,60,0.85)"); pg.addColorStop(1,"rgba(255,80,30,0)");
+    ctx.fillStyle=pg; ctx.beginPath();
+    ctx.moveTo(bl[0],bl[1]); ctx.lineTo(br[0],br[1]); ctx.lineTo(tip[0],tip[1]); ctx.closePath(); ctx.fill();
+  }
+  function poly3(pts, fill){
+    ctx.fillStyle=fill; ctx.beginPath();
+    pts.forEach((pt,i)=>{ const q=proj(pt); i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]); });
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle="rgba(2,4,12,0.9)"; ctx.lineWidth=1.4; ctx.stroke();
+  }
+  // fins (z-offset, drawn first)
+  poly3([at(-L*0.55,0,R*1.7),at(-L,0,R*1.7),at(-L,0,0)], "#d64545");
+  poly3([at(-L*0.55,0,-R*1.7),at(-L,0,-R*1.7),at(-L,0,0)], "#a83232");
+  // body: shaded side then lit side, nose cone
+  poly3([at(L*1.25,0,0),at(L*0.45,R,0),at(-L,R,0),at(-L,0,0)], "#c9d2e4");
+  poly3([at(L*1.25,0,0),at(-L,0,0),at(-L,-R,0),at(L*0.45,-R,0)], "#eef2fa");
+  poly3([at(L*0.45,R,R*0.55),at(-L,R*0.7,R*0.7),at(-L,-R*0.7,R*0.7),at(L*0.45,-R,R*0.55)], "rgba(255,255,255,0.35)");
+  // window
+  const wq=proj(at(L*0.55,0,R*0.4));
+  ctx.fillStyle="#274b7a"; ctx.beginPath(); ctx.arc(wq[0],wq[1],Math.max(3,4.5*k*0.6),0,2*Math.PI); ctx.fill();
+  // exact position marker
+  const rq=proj(rocketW);
+  ctx.fillStyle="#ffffff"; ctx.strokeStyle="rgba(2,4,12,0.85)"; ctx.lineWidth=1.4;
+  ctx.beginPath(); ctx.arc(rq[0],rq[1],3,0,2*Math.PI); ctx.fill(); ctx.stroke();
+  // readouts
+  ctx.font="600 "+(13*k)+"px system-ui"; ctx.textAlign="left";
+  ctx.lineWidth=3*k; ctx.strokeStyle="rgba(2,4,12,0.75)"; ctx.fillStyle="rgba(232,236,246,0.95)";
+  const readouts=["Altitude "+fmt(Math.max(cur.h,0)/1000)+" km",
+                  "Speed "+fmt(cur.v)+" m/s",
+                  "Downrange "+fmt(Math.max(cur.down,0)/1000)+" km",
+                  "Pitch "+fmt(th*180/Math.PI)+"°, flight path "+fmt((cur.gamma??th)*180/Math.PI)+"°"];
+  readouts.forEach((r,i)=>{ const y=(20+21*i)*k+6; ctx.strokeText(r,14,y); ctx.fillText(r,14,y); });
+  ctx.textAlign="left"; ctx.font=(11*k)+"px system-ui"; ctx.fillStyle="rgba(232,236,246,0.75)";
+  ctx.fillText("3D view, altitude exaggerated 2.2×, rocket enlarged",14,H-12);
+  const phaseNames={0:"On pad",1:"Stage 1 burn",2:"Stage 2 burn",3:"Coast to apogee",4:"Circularization burn",5:"Flight complete"};
+  document.getElementById("phaseLab").textContent=phaseNames[animT<=0?0:cur.phase]||"";
+  document.getElementById("clock").textContent="T+"+fmt(animT)+" s";
+}
+
 function drawChart(){
   const cv = document.getElementById("chart"), ctx = cv.getContext("2d");
   const W = cv.width, H = cv.height, k = labelScale(cv);
@@ -579,6 +749,27 @@ function drawChart(){
   ctx.beginPath(); ctx.arc(X(cur.t), B-(B-T)*Math.min(cur.v/vMax,1), 4, 0, 2*Math.PI); ctx.fill();
 }
 let resizeTimer = null;
+
+document.getElementById("view3dBtn").addEventListener("click",()=>{viewMode="3d";
+  document.getElementById("view3dBtn").classList.add("primary");
+  document.getElementById("view2dBtn").classList.remove("primary");
+  document.getElementById("camHint").textContent="Drag on the scene to orbit the camera."; drawScene();});
+document.getElementById("view2dBtn").addEventListener("click",()=>{viewMode="2d";
+  document.getElementById("view2dBtn").classList.add("primary");
+  document.getElementById("view3dBtn").classList.remove("primary");
+  document.getElementById("camHint").textContent="Linear altitude and downrange scales."; drawScene();});
+document.getElementById("followChk").addEventListener("change",e=>{followCam=e.target.checked; drawScene();});
+(function(){
+  const cv=document.getElementById("scene"); let drag=null;
+  cv.addEventListener("pointerdown",e=>{ if(viewMode!=="3d")return;
+    drag={x:e.clientX,y:e.clientY}; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener("pointermove",e=>{ if(!drag||viewMode!=="3d")return;
+    camYaw += (e.clientX-drag.x)*0.008;
+    camPitch = Math.min(1.25,Math.max(0.05,camPitch+(e.clientY-drag.y)*0.006));
+    drag={x:e.clientX,y:e.clientY}; drawScene(); });
+  cv.addEventListener("pointerup",()=>{drag=null;});
+  cv.addEventListener("pointercancel",()=>{drag=null;});
+})();
 window.addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { drawScene(); drawChart(); }, 120); });
 function frame(ts){
   if(!playing) return;

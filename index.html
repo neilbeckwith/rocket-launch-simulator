@@ -434,7 +434,7 @@ function drawScene(){
     // Labels are drawn after the rocket (below) so the vehicle and its
     // plume can never cover them; the sea-level label also sits clear
     // of the pad and tower.
-    altLabels.push([lab, h === 0 ? 150 : 64, Y(h) - 4]);
+    altLabels.push([lab, h === 0 ? 150 : 64 + 40 * k, Y(h) - 4]);
   }
   // ground and pad
   ctx.fillStyle = "#2e4a2e"; ctx.fillRect(0, Y(0), W, H - Y(0));
@@ -463,8 +463,15 @@ function drawScene(){
   ctx.save();
   ctx.beginPath(); ctx.rect(0, 0, W, Y(0)); ctx.clip();
   ctx.save();
-  ctx.translate(rx, ry);
-  ctx.scale(0.72,0.72);
+  // Scale the icon with the label factor so it stays the same size on
+  // screen at phone width instead of shrinking with the canvas, and
+  // lift it clear of the pad at T+0 so the sea-level clip cannot cut
+  // the lower half off. The white marker below stays at the exact
+  // (rx, ry) position.
+  const rs = 1.05 * k;
+  const lift = Math.max(0, 20 * rs - (Y(0) - ry));
+  ctx.translate(rx, ry - lift);
+  ctx.scale(rs, rs);
   ctx.rotate(Math.PI/2 - cur.theta);
   // No flame before ignition (T+0 / after Reset) or outside a burn phase.
   if(animT > 0 && cur.thrust > 0 && (cur.phase === 1 || cur.phase === 2 || cur.phase === 4)){
@@ -484,6 +491,7 @@ function drawScene(){
   ctx.moveTo(0, -26); ctx.quadraticCurveTo(7, -14, 7, 12);
   ctx.lineTo(-7, 12); ctx.quadraticCurveTo(-7, -14, 0, -26);
   ctx.fill();
+  ctx.strokeStyle = "rgba(2,4,12,0.9)"; ctx.lineWidth = 1.6; ctx.stroke();
   ctx.fillStyle = "#d64545";
   ctx.beginPath(); ctx.moveTo(-7, 12); ctx.lineTo(-14, 20); ctx.lineTo(-7, 20); ctx.closePath(); ctx.fill();
   ctx.beginPath(); ctx.moveTo(7, 12); ctx.lineTo(14, 20); ctx.lineTo(7, 20); ctx.closePath(); ctx.fill();
@@ -511,7 +519,7 @@ function drawScene(){
   if(sim.summary.seco)events.push([sim.summary.seco.t,"SECO"]);
   if(sim.summary.insertion)events.push([sim.summary.insertion.t,"Insertion"]);
   ctx.font = "600 " + (11*k) + "px system-ui";
-  for(const [et,lab] of events){const e=sampleAt(et),ex=X(e.down),ey=Y(e.h);ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(ex,ey,3.5*k,0,2*Math.PI);ctx.fill();ctx.strokeStyle="rgba(2,4,12,0.8)";const flip=ex+8*k+ctx.measureText(lab).width>W-8;ctx.textAlign=flip?"right":"left";const lx=flip?ex-8*k:ex+(lab.startsWith("MECO")?36*k:8*k);const ly=lab==="SECO"?ey-8*k:ey+20*k;ctx.strokeText(lab,lx,ly);ctx.fillText(lab,lx,ly);}
+  for(const [et,lab] of events){const e=sampleAt(et),ex=X(e.down),ey=Y(e.h);ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(ex,ey,3.5*k,0,2*Math.PI);ctx.fill();ctx.strokeStyle="rgba(2,4,12,0.8)";const flip=ex+8*k+ctx.measureText(lab).width>W-8;ctx.textAlign=flip?"right":"left";const lx=flip?ex-8*k:ex+(lab.startsWith("MECO")?78*k:8*k);const ly=lab==="SECO"?ey-8*k:ey+20*k;ctx.strokeText(lab,lx,ly);ctx.fillText(lab,lx,ly);}
   // readouts
   ctx.fillStyle = "rgba(232,236,246,0.95)";
   ctx.font = "600 " + (14*k) + "px system-ui"; ctx.textAlign = "right";

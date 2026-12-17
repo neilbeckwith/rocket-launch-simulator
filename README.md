@@ -24,7 +24,7 @@ The flight is integrated live in two dimensions around a spherical Earth with a 
 - Gravity, drag, and steering losses integrated separately
 - Linear altitude and downrange plot scales with labelled axes and event markers; rocket icon enlarged, not to scale
 
-Defaults are Falcon 9 class, not a replica: 3.7 m diameter, about 475 t liftoff mass, 14 t payload, about 7.6 MN sea-level stage 1 thrust, 981 kN vacuum stage 2 thrust, 300 km target. Default flight: liftoff thrust-to-weight 1.56, max-Q 32 kPa at 10 km, separation T+147 s at 84 km, insertion T+769 s into about 295 × 325 km.
+Defaults are Falcon 9 class, not a replica: 3.7 m diameter, about 475 t liftoff mass, 14 t payload, about 7.6 MN sea-level stage 1 thrust, 981 kN vacuum stage 2 thrust, 300 km target. Default flight: liftoff thrust-to-weight 1.56, max-Q 33 kPa at 11 km, separation T+148 s at 84 km, insertion T+1,263 s into about 299 × 301 km.
 
 Not modelled: Earth rotation, launch-site latitude, lift, gusts, nozzle flow separation, propellant residuals, recovery reserves, structural flexibility.
 

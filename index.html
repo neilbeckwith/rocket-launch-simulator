@@ -101,7 +101,7 @@
     </div>
     <div id="slidersChem"></div>
 
-    <h3>Vehicle</h3>
+    <h3>Two-stage vehicle</h3>
     <div id="slidersVehicle"></div>
 
     <h3>Flight and environment</h3>
@@ -110,21 +110,21 @@
 
   <section class="wide">
     <h2>The model, stated plainly</h2>
-    <p>The vehicle is a single equivalent stage. Real orbital launchers drop stages to shed dry mass; here that benefit is folded into the dry mass slider, which is the model's largest simplification. The flight is integrated in two dimensions around a spherical Earth with a fourth-order Runge–Kutta integrator at a 0.25 s time step. Steering follows a gravity turn: vertical liftoff, a pitch kick, then a pitch programme that bends the thrust direction toward horizontal as altitude grows, limited by an angle-of-attack allowance that widens above the thick atmosphere. The engine throttles to cap acceleration at 5 <em>g</em> (illustrative). Main engine cutoff occurs when the predicted apogee reaches the target altitude; the vehicle then coasts to apogee and burns horizontally to circularize, cutting off when perigee reaches 95% of the target. A solid APCP motor cannot throttle, shut down, or restart, so it burns to depletion in one burn with no circularization; its thrust follows a simple regressive grain profile, falling as propellant is consumed (illustrative).</p>
-    <div class="eq">Δv = I<sub>sp</sub> · g<sub>0</sub> · ln(m<sub>0</sub> / m<sub>f</sub>) &nbsp;&nbsp;(Tsiolkovsky rocket equation)</div>
-    <div class="eq">ṁ = F / (I<sub>sp</sub> · g<sub>0</sub>), &nbsp; exhaust velocity v<sub>e</sub> = I<sub>sp</sub> · g<sub>0</sub>, &nbsp; g<sub>0</sub> = 9.80665 m/s²</div>
-    <div class="eq">g(h) = μ / (R<sub>E</sub> + h)², &nbsp; μ = 3.986 × 10<sup>14</sup> m³/s², &nbsp; R<sub>E</sub> = 6,371 km</div>
-    <div class="eq">ρ(h) = 1.225 · e<sup>−h/H</sup> kg/m³, &nbsp; H = 8.5 km; &nbsp;&nbsp; drag D = ½ ρ v<sub>rel</sub>² C<sub>d</sub> A</div>
-    <div class="eq">Circular orbit speed v<sub>circ</sub> = √(μ / (R<sub>E</sub> + h)); &nbsp; gravity loss = ∫ g sin γ dt; &nbsp; drag loss = ∫ (D/m) dt</div>
-    <p>Specific impulse ranges by propellant combination follow the values compiled in Sutton and Biblarz (2017) and Humble et al. (1995): LOX/RP-1 about 300–350 s in vacuum, LOX/CH<sub>4</sub> about 340–380 s, LOX/LH<sub>2</sub> about 420–465 s, and solid APCP about 250–295 s. The slider value is treated as the flight-average specific impulse, which folds sea-level and vacuum performance into one number (illustrative). Mixture ratio moves effective specific impulse along a shallow parabola peaking at the combination's typical oxidizer-to-fuel ratio (RP-1 about 2.6, CH<sub>4</sub> about 3.5, LH<sub>2</sub> about 6.0); the parabola's width is an illustrative assumption, because the real optimum depends on chamber pressure and nozzle expansion.</p>
-    <p>Reaching low Earth orbit takes roughly 9.4 km/s of delta-v: about 7.8 km/s of orbital speed plus gravity, drag, and steering losses (Wertz et al., 2011). The Kármán line at 100 km is the conventional boundary of space (Fédération Aéronautique Internationale, n.d.). The exponential atmosphere with an 8.5 km scale height is a standard approximation to the U.S. Standard Atmosphere (National Oceanic and Atmospheric Administration et al., 1976). Earth rotation, launch-site latitude, thrust vector losses beyond the steering programme, nozzle expansion changes with altitude, and propellant residuals are not modelled. The structural warning threshold of 60 kPa dynamic pressure is illustrative; real limits are vehicle-specific.</p>
+    <p>The vehicle has two stages. Stage 1 burns, separates, and drops its dry mass; stage 2 burns toward a transfer ellipse, shuts down when predicted apogee reaches the target, coasts to apogee, then burns horizontally to circularize. The flight is integrated in two dimensions around a spherical Earth with a fourth-order Runge-Kutta integrator at a 0.1 s time step. Steering is a smooth pitch programme: vertical liftoff, a small pitch kick, then a gravity turn limited by angle of attack in thick air. Liquid engines throttle for a 4.5 <em>g</em> acceleration cap and a max-Q throttle bucket; both limits are illustrative. A solid APCP stage cannot throttle, shut down, or restart, so solid stages burn to depletion with a regressive thrust profile and no precise circularization cutoff.</p>
+    <div class="eq">Delta-v by stage: Δv = I<sub>sp,1</sub>g<sub>0</sub> ln(m<sub>0</sub>/(m<sub>0</sub>-m<sub>p1</sub>)) + I<sub>sp,2</sub>g<sub>0</sub> ln(m<sub>upper</sub>/(m<sub>payload</sub>+m<sub>dry2</sub>))</div>
+    <div class="eq">Mass flow ṁ = F<sub>vac</sub>/(I<sub>sp,vac</sub>g<sub>0</sub>); thrust F = ṁ I<sub>sp</sub>(h)g<sub>0</sub>, with I<sub>sp</sub> rising from sea-level to vacuum value as ambient pressure falls</div>
+    <div class="eq">Gravity g(h) = μ/(R<sub>E</sub>+h)², μ = 3.986004418×10<sup>14</sup> m³/s², R<sub>E</sub> = 6,371 km</div>
+    <div class="eq">Drag D = ½ρ(h)v<sub>rel</sub>²C<sub>d</sub>(Mach)A, A = πd²/4; density and temperature use a layered fit to the U.S. Standard Atmosphere, and C<sub>d</sub> rises through Mach 1 then declines supersonically (illustrative curve)</div>
+    <div class="eq">Circular speed v<sub>circ</sub> = √(μ/(R<sub>E</sub>+h)); losses are integrated separately: gravity ∫g sinγ dt, drag ∫(D/m)dt, steering ∫(T/m)(1-cosα)dt</div>
+    <p>Defaults are Falcon 9 class, not a Falcon 9 replica: 3.7 m diameter, about 475 t liftoff mass with a 14 t payload, 7.6 MN sea-level first-stage thrust, and a 981 kN vacuum second stage, consistent with published Falcon 9 dimensions and thrust (SpaceX, n.d.). Stage propellant and dry masses are rounded illustrative values. Specific impulse ranges follow Sutton and Biblarz (2017) and Humble et al. (1995). Mixture ratio moves vacuum specific impulse along a shallow parabola peaking at the typical ratio; its width is illustrative.</p>
+    <p>Reaching low Earth orbit takes roughly 9.3 to 9.6 km/s of delta-v in this model: about 7.7 km/s of orbital speed at 300 km plus gravity, drag, and steering losses (Wertz et al., 2011). The trajectory plot uses linear altitude and downrange scales with labelled axes; the rocket icon is enlarged for visibility and is not to scale. Earth rotation, launch-site latitude, lift, wind gusts, nozzle flow separation, propellant residuals, stage recovery reserves, and structural flexibility are not modelled. The Kármán line at 100 km is the conventional boundary of space (Fédération Aéronautique Internationale, n.d.).</p>
   </section>
-
-  <section class="wide refs">
+<section class="wide refs">
     <h2>Sources</h2>
     <p>Fédération Aéronautique Internationale. (n.d.). <em>The Kármán line</em>. https://www.fai.org/page/karman-line</p>
     <p>Humble, R. W., Henry, G. N., &amp; Larson, W. J. (1995). <em>Space propulsion analysis and design</em>. McGraw-Hill.</p>
     <p>National Oceanic and Atmospheric Administration, National Aeronautics and Space Administration, &amp; United States Air Force. (1976). <em>U.S. standard atmosphere, 1976</em> (NOAA-S/T 76-1562). U.S. Government Printing Office.</p>
+    <p>SpaceX. (n.d.). <em>Falcon 9</em>. https://www.spacex.com/vehicles/falcon-9</p>
     <p>Sutton, G. P., &amp; Biblarz, O. (2017). <em>Rocket propulsion elements</em> (9th ed.). Wiley.</p>
     <p>Wertz, J. R., Everett, D. F., &amp; Puschell, J. J. (Eds.). (2011). <em>Space mission engineering: The new SMAD</em>. Microcosm Press.</p>
   </section>
@@ -135,206 +135,157 @@
 /* MODEL START */
 const MU = 3.986004418e14, RE = 6371000, G0 = 9.80665;
 const PROPELLANTS = {
-  rp1:  {name:"LOX / RP-1", ispMin:300, ispMax:350, ispDef:335, mrOpt:2.6, mrMin:1.8, mrMax:3.4, solid:false,
-         note:"Kerosene and liquid oxygen: dense, storable fuel, moderate specific impulse. The workhorse first-stage combination (Sutton & Biblarz, 2017)."},
-  lh2:  {name:"LOX / LH2", ispMin:420, ispMax:465, ispDef:445, mrOpt:6.0, mrMin:4.0, mrMax:8.0, solid:false,
-         note:"Hydrogen and liquid oxygen: the highest specific impulse of any chemical combination, but hydrogen is bulky and deeply cryogenic (Sutton & Biblarz, 2017)."},
-  ch4:  {name:"LOX / CH4", ispMin:340, ispMax:380, ispDef:360, mrOpt:3.5, mrMin:2.5, mrMax:4.5, solid:false,
-         note:"Methane and liquid oxygen: between kerosene and hydrogen in performance, clean burning, and a candidate for propellant made on Mars (Humble et al., 1995)."},
-  apcp: {name:"Solid APCP", ispMin:250, ispMax:295, ispDef:270, mrOpt:null, mrMin:0, mrMax:0, solid:true,
-         note:"Ammonium perchlorate composite propellant: oxidizer, aluminium fuel, and binder cast into the motor case. Simple and dense, but once lit it cannot throttle, shut down, or restart, so this model gives it one burn to depletion and no circularization burn (Sutton & Biblarz, 2017)."}
+  rp1:{name:"LOX / RP-1",ispMin:300,ispMax:355,ispDef:340,seaRatio:0.88,mrOpt:2.6,mrMin:1.8,mrMax:3.4,solid:false,note:"Kerosene and liquid oxygen: dense, storable fuel and moderate specific impulse. The default vehicle is Falcon 9 class in mass, diameter, and thrust (SpaceX, n.d.)."},
+  lh2:{name:"LOX / LH2",ispMin:420,ispMax:465,ispDef:445,seaRatio:0.83,mrOpt:6.0,mrMin:4.0,mrMax:8.0,solid:false,note:"Hydrogen and liquid oxygen: highest chemical specific impulse, but hydrogen is bulky and deeply cryogenic (Sutton & Biblarz, 2017)."},
+  ch4:{name:"LOX / CH4",ispMin:340,ispMax:385,ispDef:365,seaRatio:0.89,mrOpt:3.5,mrMin:2.5,mrMax:4.5,solid:false,note:"Methane and liquid oxygen: performance between kerosene and hydrogen, with clean combustion (Humble et al., 1995)."},
+  apcp:{name:"Solid APCP",ispMin:250,ispMax:300,ispDef:285,seaRatio:0.92,mrOpt:null,mrMin:0,mrMax:0,solid:true,note:"Ammonium perchlorate composite propellant. In this two-stage model each solid stage burns to depletion without throttling, shutdown, or restart; only the liquid vehicle can throttle and cut off precisely at insertion (Sutton & Biblarz, 2017)."}
 };
-function effectiveIsp(p){
-  const c = PROPELLANTS[p.prop];
-  if(c.solid || c.mrOpt === null) return p.isp;
-  const frac = (p.mr - c.mrOpt) / c.mrOpt;
-  return p.isp * (1 - 0.55 * frac * frac);
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+function effectiveIsp(p){const c=PROPELLANTS[p.prop];if(c.solid||c.mrOpt===null)return p.isp;const f=(p.mr-c.mrOpt)/c.mrOpt;return p.isp*(1-0.55*f*f);}
+function masses(p){const upper=p.payload+p.s2dry+p.s2prop;return{upper,m0:upper+p.s1dry+p.s1prop};}
+function deltaVCapability(p){const isp=effectiveIsp(p),c=PROPELLANTS[p.prop],m=masses(p);
+ // Stage 1 uses a burn-averaged Isp between sea level and vacuum; stage 2 is vacuum.
+ const isp1=isp*(0.35+0.65*c.seaRatio);
+ return isp1*G0*Math.log(m.m0/(m.m0-p.s1prop))+isp*G0*Math.log(m.upper/(p.payload+p.s2dry));}
+function atmosphere(h){
+ // Layered exponential fit to U.S. Standard Atmosphere density/temperature.
+ const layers=[[0,1.225,288.15],[11000,0.3639,216.65],[20000,0.0880,216.65],[32000,0.01322,228.65],[47000,0.001427,270.65],[51000,0.000861,270.65],[71000,0.000064,214.65],[86000,0.000006,186.95]];
+ h=Math.max(h,0);let i=0;while(i<layers.length-2&&h>layers[i+1][0])i++;
+ const a=layers[i],b=layers[i+1],H=(b[0]-a[0])/Math.log(a[1]/b[1]);
+ const rho=a[1]*Math.exp(-(h-a[0])/H);
+ const T=h<=86000?a[2]+(b[2]-a[2])*(h-a[0])/(b[0]-a[0]):186.95;
+ return{rho,T,sound:Math.sqrt(1.4*287.05*T),pressureRatio:rho*T/(1.225*288.15)};
 }
-function deltaVCapability(p){
-  const m0 = p.dry + p.payload + p.propellant;
-  return effectiveIsp(p) * G0 * Math.log(m0 / (p.dry + p.payload));
+function cdMach(cd0,mach){
+ // Illustrative slender-body curve: transonic rise, then supersonic decline.
+ const rise=0.65*Math.exp(-Math.pow((mach-1.05)/0.28,2));
+ const decline=mach>1.2?0.28*(1-Math.exp(-(mach-1.2)/1.8)):0;
+ return cd0*(1+rise-decline);
 }
-function orbitElements(x, y, vx, vy){
-  const r = Math.hypot(x, y), v2 = vx*vx + vy*vy;
-  const en = v2/2 - MU/r;
-  if(en >= 0) return {perigee: Infinity, apogee: Infinity};
-  const a = -MU/(2*en), hang = x*vy - y*vx;
-  const e = Math.sqrt(Math.max(0, 1 + 2*en*hang*hang/(MU*MU)));
-  return {perigee: a*(1-e) - RE, apogee: a*(1+e) - RE};
-}
+function orbitElements(x,y,vx,vy){const r=Math.hypot(x,y),v2=vx*vx+vy*vy,en=v2/2-MU/r;
+ if(en>=0)return{perigee:Infinity,apogee:Infinity,a:Infinity,e:1};
+ const a=-MU/(2*en),hang=x*vy-y*vx,e=Math.sqrt(Math.max(0,1+2*en*hang*hang/(MU*MU)));
+ return{perigee:a*(1-e)-RE,apogee:a*(1+e)-RE,a,e};}
 function simulate(p){
-  const c = PROPELLANTS[p.prop];
-  const isp = effectiveIsp(p);
-  const mDry = p.dry + p.payload;
-  const m0 = mDry + p.propellant;
-  const target = p.targetKm * 1000;
-  const twr = p.thrust / (m0 * G0);
-  const summary = {twr, ispEff: isp, dvCap: deltaVCapability(p),
-    vCirc: Math.sqrt(MU/(RE + target)), maxQ: 0, maxQAlt: 0, peakG: 0,
-    gravityLoss: 0, dragLoss: 0, meco: null, circStart: null, insertion: null,
-    burnout: null, perigee: null, apogee: null, propLeft: p.propellant,
-    verdict: "", verdictClass: "bad", reason: ""};
-  const samples = [];
-  if(twr <= 1){
-    summary.verdict = "Cannot lift off";
-    summary.reason = "Thrust-to-weight ratio is " + twr.toFixed(2) + ", at or below 1, so thrust does not exceed weight.";
-    samples.push({t:0, x:0, y:RE, vx:0, vy:0, m:m0, h:0, v:0, down:0, thrust:0, theta:Math.PI/2, phase:0});
-    return {samples, summary};
+ const c=PROPELLANTS[p.prop],ispVac=effectiveIsp(p),ispSea=ispVac*c.seaRatio;
+ const target=p.targetKm*1000,m=masses(p),area=Math.PI*p.diameter*p.diameter/4;
+ const thrustSea1=p.s1thrust*c.seaRatio; // slider is vacuum thrust; liftoff sees sea-level thrust
+ const summary={twr:thrustSea1/(m.m0*G0),ispEff:ispVac,ispSea,dvCap:deltaVCapability(p),
+  vCirc:Math.sqrt(MU/(RE+target)),maxQ:0,maxQAlt:0,maxQTime:0,maxMach:0,peakG:0,
+  gravityLoss:0,dragLoss:0,steeringLoss:0,meco:null,sep:null,insertion:null,burnout:null,
+  perigee:null,apogee:null,propLeft:p.s1prop+p.s2prop,verdict:"",verdictClass:"bad",reason:"",liftoffMass:m.m0};
+ const samples=[];
+ if(summary.twr<=1){summary.verdict="Cannot lift off";summary.reason="Sea-level thrust-to-weight ratio is "+summary.twr.toFixed(2)+", at or below 1, so thrust does not exceed weight.";
+  samples.push({t:0,x:0,y:RE,vx:0,vy:0,m:m.m0,h:0,v:0,down:0,thrust:0,theta:Math.PI/2,phase:0,stage:1,q:0,mach:0});
+  summary.dvRequired=summary.vCirc;return{samples,summary};}
+ // state: x,y,vx,vy, stage1 propellant, stage2 propellant
+ let s=[0,RE,0,0,p.s1prop,p.s2prop],t=0,phase=1,endT=null;const dt=0.1;
+ function deriv(s,t){
+  const[x,y,vx,vy,pr1,pr2]=s,r=Math.hypot(x,y),h=r-RE;
+  const ux=x/r,uy=y/r,ex=uy,ey=-ux; // local up and east
+  const stage=phase===1?1:2;
+  const mass=p.payload+p.s2dry+Math.max(pr2,0)+(phase===1?p.s1dry+Math.max(pr1,0):0);
+  const atm=atmosphere(h),wind=p.wind*Math.exp(-Math.max(h,0)/10000);
+  const rvx=vx-wind*ex,rvy=vy-wind*ey,vrel=Math.hypot(rvx,rvy),mach=vrel/atm.sound;
+  const cd=cdMach(p.cd,mach),drag=0.5*atm.rho*vrel*vrel*cd*area;
+  let ax=-MU*x/(r*r*r),ay=-MU*y/(r*r*r);
+  if(vrel>0){ax-=drag/mass*rvx/vrel;ay-=drag/mass*rvy/vrel;}
+  const v=Math.hypot(vx,vy),vup=vx*ux+vy*uy,veast=vx*ex+vy*ey;
+  const gamma=v>1?Math.atan2(vup,veast):Math.PI/2;
+  let T=0,theta=gamma,dm1=0,dm2=0,isp=ispVac,throttle=0;
+  const burning=(phase===1&&pr1>0)||((phase===2||phase===4)&&pr2>0);
+  if(burning){
+   isp=ispVac-(ispVac-ispSea)*clamp(atm.pressureRatio,0,1);
+   const ratedVac=stage===1?p.s1thrust:p.s2thrust;
+   const mdotFull=ratedVac/(ispVac*G0);
+   throttle=1;
+   if(c.solid){const frac=stage===1?pr1/p.s1prop:pr2/p.s2prop;throttle=0.45+0.55*clamp(frac,0,1);}
+   else{
+     throttle=Math.min(1,4.5*G0*mass/(mdotFull*isp*G0)); // 4.5 g cap
+     const q=0.5*atm.rho*vrel*vrel;
+     if(phase===1&&q>25000)throttle*=clamp(25000/q,0.40,1); // max-Q throttle bucket, illustrative
+   }
+   const mdot=mdotFull*throttle;T=mdot*isp*G0;
+   if(stage===1)dm1=-mdot;else dm2=-mdot;
+   // Smooth pitch programme: vertical, small kick, then gravity turn.
+   let desired;
+   if(t<8||h<250)desired=Math.PI/2;
+   else{
+     const kick=clamp((t-8)/25,0,1);
+     let profile=(90*Math.PI/180)*Math.exp(-Math.max(h,0)/(30000/p.aggr)); if(phase===2) profile=clamp(Math.atan2(target-h,400000),0,0.35); if(phase===4) profile=0;
+     desired=Math.min(Math.PI/2-kick*0.08,clamp(profile,0,Math.PI/2));
+     
+   }
+   const q=0.5*atm.rho*vrel*vrel;
+   const aoaMax=(q>20000?2.5:q>2000?6:18)*Math.PI/180;
+   theta=v<60?desired:clamp(desired,gamma-aoaMax,gamma+aoaMax); if(phase!==3)theta=Math.max(theta,-0.02);
+   const tx=Math.cos(theta)*ex+Math.sin(theta)*ux,ty=Math.cos(theta)*ey+Math.sin(theta)*uy;
+   ax+=T/mass*tx;ay+=T/mass*ty;
   }
-  let s = [0, RE, 0, 0, m0], t = 0;
-  const dt = 0.25;
-  let phase = 1; // 1 main burn, 2 coast, 3 circularize, 4 done
-  function deriv(s, t){
-    const [x, y, vx, vy, m] = s;
-    const r = Math.hypot(x, y), h = r - RE;
-    const gx = -MU*x/(r*r*r), gy = -MU*y/(r*r*r);
-    const ux = x/r, uy = y/r, ex = uy, ey = -ux;
-    const rho = 1.225 * Math.exp(-Math.max(h, 0)/8500);
-    const w = p.wind * Math.exp(-Math.max(h, 0)/10000);
-    const rvx = vx - w*ex, rvy = vy - w*ey;
-    const vrel = Math.hypot(rvx, rvy);
-    const dragK = 0.5 * rho * vrel * p.cd * p.area / m;
-    let ax = gx - dragK*rvx, ay = gy - dragK*rvy, dm = 0, T = 0, theta = Math.PI/2;
-    const burning = (phase === 1 || phase === 3) && m > mDry + 1;
-    if(burning){
-      T = c.solid ? p.thrust * (0.35 + 0.65*Math.max(m - mDry, 0)/p.propellant) : Math.min(p.thrust, 5 * G0 * m);
-      const v = Math.hypot(vx, vy);
-      const gamma = v > 1 ? Math.atan2(vx*ux + vy*uy, vx*ex + vy*ey) : Math.PI/2;
-      if(phase === 3){
-        theta = 0;
-      } else if(h < 400 || v < 80){
-        theta = Math.PI/2;
-      } else if(v < 400){
-        theta = 68 * Math.PI/180;
-      } else {
-        const gammaDes = 25*Math.PI/180 * Math.pow(Math.max(0, (target - h)/target), 1.5);
-        const aoa = (5 + 25*Math.min(Math.max(h/80000, 0), 1)) * p.aggr * Math.PI/180;
-        theta = Math.min(Math.max(gammaDes, gamma - aoa), gamma + 8*Math.PI/180);
-        theta = Math.max(theta, 75*Math.PI/180 * Math.exp(-Math.max(h, 0)*p.aggr/30000));
-      }
-      const tx = Math.cos(theta)*ex + Math.sin(theta)*ux;
-      const ty = Math.cos(theta)*ey + Math.sin(theta)*uy;
-      ax += T/m*tx; ay += T/m*ty;
-      dm = -T/(isp*G0);
-    }
-    return {d:[vx, vy, ax, ay, dm], rho, vrel, h, T, theta};
+  return{d:[vx,vy,ax,ay,dm1,dm2],mass,h,v,vup,gamma,theta,T,rho:atm.rho,vrel,mach,cd,drag,stage,isp,throttle};
+ }
+ while(t<1800){
+  const[x,y,vx,vy,pr1,pr2]=s,r=Math.hypot(x,y),h=r-RE,v=Math.hypot(vx,vy),orb=orbitElements(x,y,vx,vy);
+  if(phase===1&&pr1<=0){summary.meco={t,h,v};phase=2;summary.sep={t,h,v};}
+  const vup=vx*x/r+vy*y/r;
+  if(phase===2&&!c.solid&&orb.perigee>=0.92*target&&orb.apogee<=1.2*target){phase=5;summary.insertion={t,h,v,propLeft:Math.max(pr2,0)};endT=t;}
+  else if(phase===2&&!c.solid&&orb.apogee>=target&&h>70000&&vup>0){phase=3;summary.seco={t,h,v};}
+  else if(phase===3&&vup<=0&&h>100000){phase=4;summary.circStart={t,h,v};}
+  else if(phase===4&&orb.perigee>=0.97*target&&orb.e<0.035){phase=5;summary.insertion={t,h,v,propLeft:Math.max(pr2,0)};endT=t;}
+  if((phase===2||phase===4)&&pr2<=0&&!summary.burnout){summary.burnout={t,h,v};phase=5;endT=t;}
+  const cur=deriv(s,t),q=0.5*cur.rho*cur.vrel*cur.vrel;
+  if(phase===1&&q>summary.maxQ){summary.maxQ=q;summary.maxQAlt=h;summary.maxQTime=t;}
+  summary.maxMach=Math.max(summary.maxMach,cur.mach);
+  if(cur.T>0&&(cur.vup>0||h>80000)){
+    summary.gravityLoss+=(MU/(r*r))*Math.sin(cur.gamma)*dt;
+    summary.dragLoss+=cur.drag/cur.mass*dt;
+    summary.steeringLoss+=cur.T/cur.mass*(1-Math.cos(cur.theta-cur.gamma))*dt;
+    summary.peakG=Math.max(summary.peakG,cur.T/cur.mass/G0);
   }
-  let endT = null;
-  while(t < 2400){
-    const [x, y, vx, vy, m] = s;
-    const r = Math.hypot(x, y), h = r - RE;
-    const ux = x/r, uy = y/r;
-    const vup = vx*ux + vy*uy, v = Math.hypot(vx, vy);
-    const orb = orbitElements(x, y, vx, vy);
-    if(!c.solid){
-      if(phase === 1 && t > 60 && orb.apogee >= target){
-        phase = 2; summary.meco = {t, h, v, propLeft: m - mDry};
-      } else if(phase === 2 && vup <= 0 && h > 80000){
-        phase = 3; summary.circStart = {t, h, v};
-      } else if(phase === 3 && orb.perigee >= 0.95*target){
-        phase = 4; summary.insertion = {t, h, v, propLeft: m - mDry}; endT = t;
-      }
-    }
-    if((phase === 1 || phase === 3) && m <= mDry + 1 && !summary.burnout){
-      summary.burnout = {t, h, v}; phase = 4; endT = t;
-    }
-    const cur = deriv(s, t);
-    const q = 0.5 * cur.rho * cur.vrel * cur.vrel;
-    if(q > summary.maxQ){ summary.maxQ = q; summary.maxQAlt = h; }
-    if(cur.T > 0){
-      if(v > 1) summary.gravityLoss += (MU/(r*r)) * (vup/v) * dt;
-      summary.dragLoss += 0.5 * cur.rho * cur.vrel * p.cd * p.area / m * cur.vrel * dt;
-      summary.peakG = Math.max(summary.peakG, cur.T/m/G0);
-    }
-    if(samples.length === 0 || t - samples[samples.length-1].t >= 1){
-      samples.push({t, x, y, vx, vy, m, h, v,
-        down: RE * Math.atan2(x, y), thrust: cur.T, theta: cur.theta, phase});
-    }
-    const f = (ss, tt) => deriv(ss, tt).d;
-    const k1 = f(s, t);
-    const s2 = s.map((val, i) => val + k1[i]*dt/2), k2 = f(s2, t + dt/2);
-    const s3 = s.map((val, i) => val + k2[i]*dt/2), k3 = f(s3, t + dt/2);
-    const s4 = s.map((val, i) => val + k3[i]*dt),   k4 = f(s4, t + dt);
-    s = s.map((val, i) => val + dt/6*(k1[i] + 2*k2[i] + 2*k3[i] + k4[i]));
-    t += dt;
-    const hNow = Math.hypot(s[0], s[1]) - RE;
-    if(hNow < -1000 && t > 10){ endT = t; break; }
-    if(endT !== null && t > endT + 60) break;
-    if(c.solid && summary.burnout && t > summary.burnout.t + 300) break;
+  if(samples.length===0||t-samples[samples.length-1].t>=0.999){
+    samples.push({t,x,y,vx,vy,m:cur.mass,h,v,down:RE*Math.atan2(x,y),thrust:cur.T,theta:cur.theta,phase,stage:cur.stage,q,mach:cur.mach});
   }
-  const orb = orbitElements(s[0], s[1], s[2], s[3]);
-  summary.perigee = orb.perigee; summary.apogee = orb.apogee;
-  summary.propLeft = Math.max(0, s[4] - mDry);
-  summary.dvRequired = summary.vCirc + summary.gravityLoss + summary.dragLoss;
-  const reached = summary.insertion !== null ||
-    (summary.perigee >= 0.9*target && summary.perigee > 120000);
-  if(reached){
-    summary.verdict = "Reaches orbit";
-    summary.verdictClass = summary.maxQ > 60000 ? "warn" : "good";
-    summary.reason = "Achieved orbit about " + Math.round(summary.perigee/1000) + " × " +
-      Math.round(summary.apogee/1000) + " km against a " + p.targetKm + " km target, with " +
-      Math.round(summary.propLeft).toLocaleString("en-CA") + " kg of propellant remaining." +
-      (summary.maxQ > 60000 ? " Structural warning: max-Q of " + (summary.maxQ/1000).toFixed(0) +
-        " kPa exceeds the illustrative 60 kPa limit." : "");
-  } else {
-    summary.verdict = "Falls short of orbit";
-    summary.verdictClass = summary.maxQ > 60000 ? "warn" : "bad";
-    if(c.solid){
-      summary.reason = "The solid motor burned to depletion in one burn with no shutdown or circularization. Perigee ends near " +
-        Math.round(summary.perigee/1000) + " km, below the " + p.targetKm + " km target.";
-    } else if(summary.burnout){
-      summary.reason = "Propellant ran out before circularization finished. Perigee ends near " +
-        Math.round(summary.perigee/1000) + " km against a " + p.targetKm + " km target. Add propellant or specific impulse, or shed payload or dry mass.";
-    } else {
-      summary.reason = "Perigee ends near " + Math.round(summary.perigee/1000) +
-        " km, below the " + p.targetKm + " km target.";
-    }
-    if(summary.maxQ > 60000){
-      summary.reason += " Structural warning: max-Q of " + (summary.maxQ/1000).toFixed(0) +
-        " kPa exceeds the illustrative 60 kPa limit.";
-    }
-  }
-  return {samples, summary};
+  const f=ss=>deriv(ss,t).d;
+  const k1=f(s),s2=s.map((z,i)=>z+k1[i]*dt/2),k2=f(s2),s3=s.map((z,i)=>z+k2[i]*dt/2),k3=f(s3),s4=s.map((z,i)=>z+k3[i]*dt),k4=f(s4);
+  s=s.map((z,i)=>z+dt/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i]));
+  s[4]=Math.max(0,s[4]);s[5]=Math.max(0,s[5]);t+=dt;
+  if(Math.hypot(s[0],s[1])-RE<0&&t>20){endT=t;break;}
+  if(endT!==null&&t>endT+45)break;
+ }
+ const orb=orbitElements(s[0],s[1],s[2],s[3]);
+ summary.perigee=orb.perigee;summary.apogee=orb.apogee;summary.eccentricity=orb.e;
+ summary.propLeft=Math.max(0,s[5]); // stage 1 is dropped; remaining usable propellant is stage 2
+ summary.dvRequired=summary.vCirc+summary.gravityLoss+summary.dragLoss+summary.steeringLoss;
+ const reached=summary.insertion!==null||(summary.perigee>=0.92*target&&summary.perigee>140000&&orb.e<0.08);
+ if(reached){summary.verdict="Reaches orbit";summary.verdictClass=summary.maxQ>45000?"warn":"good";
+  summary.reason="Inserted into about "+Math.round(summary.perigee/1000)+" × "+Math.round(summary.apogee/1000)+" km against a "+p.targetKm+" km target, with "+Math.round(summary.propLeft).toLocaleString("en-CA")+" kg of second-stage propellant remaining."+(summary.maxQ>45000?" Max-Q warning: "+(summary.maxQ/1000).toFixed(0)+" kPa is high for a slender launcher.":"");}
+ else{summary.verdict="Falls short of orbit";summary.verdictClass=summary.maxQ>45000?"warn":"bad";
+  summary.reason=(c.solid?"The solid stages burned to depletion without throttling or precise cutoff. ":"Propellant ran out before a circular orbit was reached. ")+"Perigee ends near "+Math.round(summary.perigee/1000)+" km against a "+p.targetKm+" km target. Add propellant or specific impulse, or shed payload or dry mass."+(summary.maxQ>45000?" Max-Q warning: "+(summary.maxQ/1000).toFixed(0)+" kPa.":"");}
+ return{samples,summary};
 }
 /* MODEL END */
 
 const SLIDERS = [
-  {id:"isp", group:"Chem", label:"Specific impulse", unit:"s", min:300, max:350, step:1, def:335,
-   note:p=>`Exhaust velocity is specific impulse times standard gravity: currently ${Math.round(effectiveIsp(p)*9.80665).toLocaleString("en-CA")} m/s after the mixture-ratio effect. Higher specific impulse means more delta-v from every kilogram of propellant (Sutton & Biblarz, 2017).`},
-  {id:"mr", group:"Chem", label:"Mixture ratio (oxidizer:fuel)", unit:"", min:1.8, max:3.4, step:0.05, def:2.6,
-   note:p=>{const c=PROPELLANTS[p.prop]; return c.solid?"A solid motor's mixture is cast into the grain and cannot be adjusted in flight.":`Effective specific impulse peaks near the typical ratio of ${c.mrOpt} for ${c.name} and falls off on either side in this model. The falloff width is illustrative.`;}},
-  {id:"thrust", group:"Chem", label:"Engine thrust", unit:"kN", min:500, max:5000, step:50, def:2300,
-   note:p=>`Liftoff thrust-to-weight ratio is currently ${sim.summary.twr.toFixed(2)}. Typical orbital launchers lift off between about 1.2 and 1.6: higher thrust cuts gravity loss but raises max-Q and peak acceleration.`},
-  {id:"payload", group:"Vehicle", label:"Payload mass", unit:"kg", min:100, max:20000, step:100, def:2000,
-   note:p=>`Payload is mass carried to orbit that produces no thrust. At ${p.payload.toLocaleString("en-CA")} kg it is ${(100*p.payload/(p.dry+p.payload+p.propellant)).toFixed(1)}% of liftoff mass.`},
-  {id:"propellant", group:"Vehicle", label:"Propellant mass", unit:"kg", min:20000, max:300000, step:2000, def:140000,
-   note:p=>`Propellant is ${(100*p.propellant/(p.dry+p.payload+p.propellant)).toFixed(0)}% of liftoff mass. Orbit demands roughly 90% propellant by mass, which is the rocket equation's central difficulty.`},
-  {id:"dry", group:"Vehicle", label:"Dry (structure) mass", unit:"kg", min:2000, max:30000, step:250, def:6000,
-   note:p=>`Tanks, engines, and structure. Mass ratio is currently ${((p.dry+p.payload+p.propellant)/(p.dry+p.payload)).toFixed(1)} to 1. Staging exists to shed dry mass partway up; here it is folded into this one number.`},
-  {id:"cd", group:"Vehicle", label:"Drag coefficient", unit:"", min:0.1, max:1.0, step:0.02, def:0.3,
-   note:p=>`Drag loss on this flight is ${Math.round(sim.summary.dragLoss)} m/s of delta-v. A blunt vehicle or a steep, fast climb through thick air raises it.`},
-  {id:"area", group:"Vehicle", label:"Frontal area", unit:"m²", min:2, max:30, step:0.2, def:10.2,
-   note:p=>`Cross-sectional area facing the airflow, about a ${(2*Math.sqrt(p.area/Math.PI)).toFixed(1)} m diameter vehicle. Drag scales directly with this area.`},
-  {id:"aggr", group:"Flight", label:"Gravity-turn aggressiveness", unit:"×", min:0.4, max:2.2, step:0.05, def:1.0,
-   note:p=>`How hard the pitch programme bends toward horizontal. Too gentle wastes delta-v fighting gravity; too aggressive turns in thick air and pays drag and max-Q. Gravity loss on this flight is ${Math.round(sim.summary.gravityLoss)} m/s.`},
-  {id:"targetKm", group:"Flight", label:"Target orbit altitude", unit:"km", min:150, max:1000, step:10, def:300,
-   note:p=>`Circular speed at ${p.targetKm} km is ${(sim.summary.vCirc/1000).toFixed(2)} km/s. Higher targets need more energy and a longer coast to apogee.`},
-  {id:"wind", group:"Flight", label:"Wind speed (eastward)", unit:"m/s", min:-30, max:30, step:1, def:0,
-   note:p=>`Wind changes the airspeed the vehicle feels, so it moves drag and max-Q slightly. It does not change the inertial trajectory directly. Current max-Q is ${(sim.summary.maxQ/1000).toFixed(0)} kPa.`}
+  {id:"isp",group:"Chem",label:"Vacuum specific impulse",unit:"s",min:300,max:355,step:1,def:340,note:p=>`Sea-level specific impulse is about ${Math.round(sim.summary.ispSea)} s and rises to ${Math.round(effectiveIsp(p))} s in vacuum as ambient pressure falls. Exhaust velocity in vacuum is ${Math.round(effectiveIsp(p)*9.80665).toLocaleString("en-CA")} m/s.`},
+  {id:"mr",group:"Chem",label:"Mixture ratio (oxidizer:fuel)",unit:"",min:1.8,max:3.4,step:0.05,def:2.6,note:p=>{const c=PROPELLANTS[p.prop];return c.solid?"A solid motor mixture is cast into the grain and cannot be adjusted in flight.":`Effective vacuum specific impulse peaks near ${c.mrOpt} for ${c.name}; the falloff width is illustrative.`;}},
+  {id:"s1thrust",group:"Chem",label:"Stage 1 vacuum thrust",unit:"kN",min:3000,max:12000,step:50,def:8227,note:p=>`At sea level this is about ${Math.round(p.s1thrust*PROPELLANTS[p.prop].seaRatio/1000).toLocaleString("en-CA")} kN, giving liftoff thrust-to-weight ${sim.summary.twr.toFixed(2)}.`},
+  {id:"s2thrust",group:"Chem",label:"Stage 2 vacuum thrust",unit:"kN",min:200,max:2500,step:10,def:981,note:p=>`Second-stage thrust sets burn time and gravity loss after separation. Separation occurs at ${sim.summary.sep?("T+"+Math.round(sim.summary.sep.t)+" s, "+Math.round(sim.summary.sep.h/1000)+" km, "+Math.round(sim.summary.sep.v).toLocaleString("en-CA")+" m/s"):"not reached on this flight"}.`},
+  {id:"payload",group:"Vehicle",label:"Payload mass",unit:"kg",min:500,max:30000,step:250,def:14000,note:p=>`Payload is ${(100*p.payload/sim.summary.liftoffMass).toFixed(1)}% of liftoff mass. Every kilogram carried to orbit must be accelerated by both stages.`},
+  {id:"s1prop",group:"Vehicle",label:"Stage 1 propellant",unit:"kg",min:100000,max:500000,step:5000,def:340000,note:p=>`Stage 1 propellant is burned first, then the ${p.s1dry.toLocaleString("en-CA")} kg first-stage structure is dropped at separation.`},
+  {id:"s1dry",group:"Vehicle",label:"Stage 1 dry mass",unit:"kg",min:5000,max:60000,step:500,def:24000,note:p=>`This mass is carried only through stage 1 flight. Dropping it is the central benefit of staging.`},
+  {id:"s2prop",group:"Vehicle",label:"Stage 2 propellant",unit:"kg",min:20000,max:180000,step:1000,def:92670,note:p=>`Stage 2 propellant provides the long burn to transfer ellipse and the circularization burn. Remaining at insertion: ${Math.round(sim.summary.propLeft).toLocaleString("en-CA")} kg.`},
+  {id:"s2dry",group:"Vehicle",label:"Stage 2 dry mass",unit:"kg",min:1000,max:20000,step:100,def:3900,note:p=>`Second-stage structure is carried all the way to orbit, so it costs more performance per kilogram than first-stage structure.`},
+  {id:"cd",group:"Vehicle",label:"Subsonic drag coefficient",unit:"",min:0.1,max:0.8,step:0.02,def:0.30,note:p=>`The model multiplies this by a Mach curve with a transonic rise near Mach 1. Drag loss on this flight is ${Math.round(sim.summary.dragLoss)} m/s.`},
+  {id:"diameter",group:"Vehicle",label:"Vehicle diameter",unit:"m",min:1,max:10,step:0.1,def:3.7,note:p=>`Frontal area is ${(Math.PI*p.diameter*p.diameter/4).toFixed(1)} m². Drag scales with area; mass usually scales faster with diameter.`},
+  {id:"aggr",group:"Flight",label:"Gravity-turn aggressiveness",unit:"×",min:0.6,max:1.6,step:0.05,def:1.0,note:p=>`Higher values pitch over sooner, reducing gravity loss but raising angle of attack, drag, and steering loss. This flight: gravity ${Math.round(sim.summary.gravityLoss)} m/s, drag ${Math.round(sim.summary.dragLoss)} m/s, steering ${Math.round(sim.summary.steeringLoss)} m/s.`},
+  {id:"targetKm",group:"Flight",label:"Target orbit altitude",unit:"km",min:250,max:1000,step:10,def:300,note:p=>`Circular speed at ${p.targetKm} km is ${(sim.summary.vCirc/1000).toFixed(2)} km/s. Higher targets need more energy and a longer coast.`},
+  {id:"wind",group:"Flight",label:"Wind speed (eastward)",unit:"m/s",min:-30,max:30,step:1,def:0,note:p=>`Wind changes airspeed, drag, and max-Q. Current max-Q is ${(sim.summary.maxQ/1000).toFixed(0)} kPa at ${Math.round(sim.summary.maxQAlt/1000)} km.`}
 ];
-const params = {prop:"rp1"};
-SLIDERS.forEach(s => params[s.id] = s.def);
-params.thrust = params.thrust * 1000; // store newtons internally after slider build
-
-let sim = null, animT = 0, playing = false, lastFrame = null;
-
-function fmt(n, d=0){ return n.toLocaleString("en-CA", {minimumFractionDigits:d, maximumFractionDigits:d}); }
-function currentParams(){
-  const p = {...params};
-  p.thrust = sliderEls.thrust.value * 1000;
-  return p;
-}
-const sliderEls = {};
+const params={prop:"rp1"};SLIDERS.forEach(s=>params[s.id]=s.def);
+let sim=null,animT=0,playing=false,lastFrame=null;
+function fmt(n,d=0){return n.toLocaleString("en-CA",{minimumFractionDigits:d,maximumFractionDigits:d});}
+function currentParams(){const p={...params};p.s1thrust=sliderEls.s1thrust.value*1000;p.s2thrust=sliderEls.s2thrust.value*1000;return p;}
+const sliderEls={};
 function buildSliders(){
   for(const s of SLIDERS){
     const wrap = document.createElement("div");
@@ -369,13 +320,13 @@ const TILES = [
   {k:"Delta-v capability", v:s=>fmt(s.dvCap)+" m/s", u:"",
    note:(p,s)=>`From the rocket equation with effective specific impulse ${s.ispEff.toFixed(0)} s and the current masses. This is the total velocity change the propellant can deliver in vacuum with no losses.`},
   {k:"Delta-v required", v:s=>fmt(s.dvRequired||0)+" m/s", u:"",
-   note:(p,s)=>`Circular speed at the target (${fmt(s.vCirc)} m/s) plus this flight's gravity loss (${fmt(s.gravityLoss)} m/s) and drag loss (${fmt(s.dragLoss)} m/s). Capability must exceed this with margin.`},
+   note:(p,s)=>`Circular speed at the target (${fmt(s.vCirc)} m/s) plus gravity loss (${fmt(s.gravityLoss)} m/s), drag loss (${fmt(s.dragLoss)} m/s), and steering loss (${fmt(s.steeringLoss)} m/s). Capability must exceed this with margin.`},
   {k:"Max-Q", v:s=>(s.maxQ/1000).toFixed(0)+" kPa", u:"",
-   note:(p,s)=>`Peak dynamic pressure, at ${fmt(s.maxQAlt/1000)} km altitude, where speed is already high but air is still thick. The illustrative structural warning threshold here is 60 kPa.`},
+   note:(p,s)=>`Peak dynamic pressure, at ${fmt(s.maxQAlt/1000)} km altitude, where speed is already high but air is still thick. Slender launchers often see roughly 30 to 35 kPa; the warning threshold here is 45 kPa.`},
   {k:"Peak acceleration", v:s=>s.peakG.toFixed(1)+" g", u:"",
-   note:(p,s)=>`Highest thrust acceleration felt. Liquid engines throttle to cap it at 5 g in this model; a solid motor cannot throttle, so its peak arrives near burnout as mass falls.`},
-  {k:"Main cutoff / burnout", v:s=>{const e=s.insertion||s.burnout||s.meco; return e?("T+"+fmt(e.t)+" s"):"n/a";}, u:"",
-   note:(p,s)=>s.meco?`Main engine cutoff at T+${fmt(s.meco.t)} s, ${fmt(s.meco.h/1000)} km altitude, ${fmt(s.meco.v)} m/s, when predicted apogee reached the target. Then a coast and a circularization burn.`:"The burn ended without a planned cutoff, which means propellant ran out or the motor burned to depletion."},
+   note:(p,s)=>`Highest thrust acceleration felt. Liquid engines throttle to cap it at 4.5 g in this model; a solid motor cannot throttle.`},
+  {k:"Stage separation",v:s=>s.sep?("T+"+fmt(s.sep.t)+" s"):"n/a",u:"",note:(p,s)=>s.sep?`Stage 1 cutoff and separation at T+${fmt(s.sep.t)} s, ${fmt(s.sep.h/1000)} km altitude, ${fmt(s.sep.v)} m/s. The first-stage dry mass is dropped here.`:"Stage separation was not reached."},
+  {k:"Orbit insertion",v:s=>s.insertion?("T+"+fmt(s.insertion.t)+" s"):"n/a",u:"",note:(p,s)=>s.insertion?`Stage 2 shut down at T+${fmt(s.seco.t)} s when predicted apogee reached the target, coasted to apogee, then circularized. Insertion at T+${fmt(s.insertion.t)} s.`:"Insertion was not reached; propellant ran out or the solid stages could not cut off precisely."},
   {k:"Achieved orbit", v:s=>s.perigee===null?"n/a":(fmt(Math.max(s.perigee,0)/1000)+" × "+fmt(Math.max(s.apogee,0)/1000)+" km"), u:"",
    note:(p,s)=>`Perigee by apogee of the final orbit. Perigee must stay well above the atmosphere, roughly 150 km or higher, for the orbit to persist.`},
   {k:"Propellant remaining", v:s=>fmt(s.propLeft)+" kg", u:"",
@@ -431,7 +382,7 @@ function drawScene(){
   const p = currentParams();
   const maxAlt = Math.max(p.targetKm*1.25, 160) * 1000;
   const maxDown = Math.max(...sim.samples.map(s => s.down), 200000);
-  const X = down => 70 + (W-110) * Math.sqrt(Math.max(down,0)/maxDown);
+  const X = down => 70 + (W-110) * Math.max(down,0)/maxDown; // linear downrange scale
   const Y = h => H - 46 - (H-90) * Math.min(h/maxAlt, 1.02);
   const grad = ctx.createLinearGradient(0, 0, 0, H);
   grad.addColorStop(0, "#02040c"); grad.addColorStop(0.55, "#0a1a3d");
@@ -492,9 +443,10 @@ function drawScene(){
   ctx.beginPath(); ctx.rect(0, 0, W, Y(0)); ctx.clip();
   ctx.save();
   ctx.translate(rx, ry);
+  ctx.scale(0.72,0.72);
   ctx.rotate(Math.PI/2 - cur.theta);
   // No flame before ignition (T+0 / after Reset) or outside a burn phase.
-  if(animT > 0 && cur.thrust > 0 && (cur.phase === 1 || cur.phase === 3)){
+  if(animT > 0 && cur.thrust > 0 && (cur.phase === 1 || cur.phase === 2 || cur.phase === 4)){
     const flick = 1 + 0.18*Math.sin(animT*37);
     const plume = (26 + 44*Math.min(cur.thrust/ (p.thrust), 1)) * flick;
     const pg = ctx.createLinearGradient(0, 14, 0, 14 + plume);
@@ -528,13 +480,24 @@ function drawScene(){
   ctx.lineWidth = 3; ctx.strokeStyle = "rgba(2,4,12,0.75)";
   ctx.fillStyle = "rgba(232,236,246,0.95)";
   for(const [lab, lx, ly] of altLabels){ ctx.strokeText(lab, lx, ly); ctx.fillText(lab, lx, ly); }
+  // downrange axis, linear scale
+  ctx.font = "11px system-ui"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(232,236,246,0.85)";
+  for(let i=0;i<=4;i++){const d=maxDown*i/4;ctx.fillText(fmt(d/1000)+" km",X(d),H-8);}
+  ctx.textAlign = "right"; ctx.fillText("Downrange",W-16,H-24);
+  // event markers
+  const events=[];
+  if(sim.summary.sep)events.push([sim.summary.sep.t,"MECO / sep"]);
+  if(sim.summary.seco)events.push([sim.summary.seco.t,"SECO"]);
+  if(sim.summary.insertion)events.push([sim.summary.insertion.t,"Insertion"]);
+  ctx.font = "600 11px system-ui"; ctx.textAlign = "left";
+  for(const [et,lab] of events){const e=sampleAt(et);ctx.fillStyle="#fff";ctx.beginPath();ctx.arc(X(e.down),Y(e.h),3.5,0,2*Math.PI);ctx.fill();ctx.strokeStyle="rgba(2,4,12,0.8)";ctx.strokeText(lab,X(e.down)+6,Y(e.h)-6);ctx.fillText(lab,X(e.down)+6,Y(e.h)-6);}
   // readouts
   ctx.fillStyle = "rgba(232,236,246,0.95)";
   ctx.font = "600 14px system-ui";
   ctx.fillText("Altitude " + fmt(Math.max(cur.h,0)/1000) + " km", W-230, 26);
   ctx.fillText("Speed " + fmt(cur.v) + " m/s", W-230, 47);
   ctx.fillText("Downrange " + fmt(Math.max(cur.down,0)/1000) + " km", W-230, 68);
-  const phaseNames = {0:"On pad",1:"Main burn",2:"Coast to apogee",3:"Circularization burn",4:"Flight complete"};
+  const phaseNames = {0:"On pad",1:"Stage 1 burn",2:"Stage 2 burn",3:"Coast to apogee",4:"Circularization burn",5:"Flight complete"};
   document.getElementById("phaseLab").textContent = phaseNames[animT <= 0 ? 0 : cur.phase] || "";
   document.getElementById("clock").textContent = "T+" + fmt(animT) + " s";
 }

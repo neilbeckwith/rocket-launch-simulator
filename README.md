@@ -19,10 +19,10 @@ The flight is integrated live in two dimensions around a spherical Earth with a 
 - Two-stage Tsiolkovsky delta-v capability, with stage 1 dry mass dropped at separation
 - Mass flow from vacuum thrust and specific impulse; thrust varies with ambient pressure
 - Gravity varying with altitude, layered U.S. Standard Atmosphere density and temperature fit, Mach-dependent drag coefficient with transonic rise
-- Smooth pitch programme with angle-of-attack limits, 4.5 g acceleration cap, and max-Q throttle bucket for liquid engines
+- True gravity turn: vertical liftoff for about 8 s, a pitch kick of about 3°, then thrust along the velocity vector at near-zero angle of attack, so pitch is about 78° at T+30 s, 27° at T+129 s, and the flight-path angle about 24° at separation
+- 4.5 g acceleration cap and max-Q throttle bucket for liquid engines
 - Stage 2 shutdown at predicted target apogee, coast to apogee, horizontal circularization burn
 - Gravity, drag, and steering losses integrated separately
-- True gravity turn: vertical liftoff, a small pitch kick, then thrust along the velocity vector, so pitch is about 78° at T+30 s, 27° at T+129 s, and the flight-path angle about 24° at separation
 - 3D view (default) and 2D profile view of the same integrated flight, with pitch and flight-path readouts; linear altitude and downrange scales in 2D, labelled axes and event markers, rocket enlarged, not to scale
 
 Defaults are Falcon 9 class, not a replica: 3.7 m diameter, about 475 t liftoff mass, 14 t payload, about 7.6 MN sea-level stage 1 thrust, 981 kN vacuum stage 2 thrust, 300 km target. Default flight: liftoff thrust-to-weight 1.56, max-Q 33 kPa at 11 km, separation T+148 s at 84 km, insertion T+1,263 s into about 299 × 301 km.

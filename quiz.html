@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; connect-src 'self' https://quiz-gateway.neil-hm-beckwith.workers.dev https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; form-action 'self'">
     <link rel="icon" href="data:," />
     <title>Rocket Launch Simulator Quiz</title>
     <meta name="description" content="Ten-question quiz on the rocket launch simulator's default flight, with explanations and sources.">
@@ -256,6 +257,16 @@
       .breakdown .row .ans { color: var(--muted); }
       [hidden] { display: none !important; }
 
+      .counts {
+        display: inline-block; margin: 0 0 16px; padding: 8px 14px;
+        border: 1px solid var(--line); border-radius: 99px;
+        background: var(--surface-2); color: var(--muted);
+        font-size: 0.92rem; font-variant-numeric: tabular-nums;
+      }
+      .turnstile-slot { min-height: 65px; margin: 18px 0; }
+      .status-line { color: var(--muted); margin: 12px 0 0; }
+      .status-line.error { color: var(--bad); font-weight: 650; }
+      .btn:disabled { opacity: 0.55; cursor: default; }
       footer {
         max-width: 680px;
         margin: 26px auto 0;
@@ -264,6 +275,7 @@
         font-size: 0.88rem;
       }
     </style>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" async defer></script>
   </head>
   <body>
     <div class="wrap">
@@ -287,16 +299,20 @@
 
       <!-- Intro -->
       <section class="card intro" id="introCard">
+        <p class="counts" id="introCounts" hidden></p>
         <h2 class="question" style="margin-bottom:6px;">How it works</h2>
-        <p style="margin:0; color:var(--muted);">One question at a time. Pick an answer and you get the result right away, with a short explanation and the source behind it. The answer order changes every time you play.</p>
+        <p style="margin:0; color:var(--muted);">One question at a time. Pick an answer and you get the result right away, with a short explanation and the source behind it. The answer order changes every time you play. Questions arrive one at a time from the shared quiz gateway, grading uses server session state, and the first pick locks.</p>
         <div class="intro-meta">
           <span>10 questions</span>
           <span>4 choices each</span>
           <span>Instant feedback</span>
         </div>
+        <p style="margin:0; color:var(--muted);">Cloudflare Turnstile runs the human check. The gateway stores a hashed session record during play, plus aggregate attempt and completion totals.</p>
+        <div class="turnstile-slot" id="startTurnstile"></div>
         <div class="actions">
-          <button class="btn" id="startBtn" type="button">Start the quiz</button>
+          <button class="btn" id="startBtn" type="button" disabled>Start the quiz</button>
         </div>
+        <p class="status-line" id="startStatus" role="status" aria-live="polite">Running the human check…</p>
       </section>
 
       <!-- Quiz -->
@@ -320,6 +336,7 @@
         <p class="big-score"><span id="finalScore">0</span><small> / 10</small></p>
         <p class="verdict-line" id="finalVerdict"></p>
         <p class="note" id="finalNote"></p>
+        <p class="counts" id="resultsCounts" hidden style="margin-top:16px;"></p>
         <div class="breakdown" id="breakdown"></div>
         <div class="actions" style="margin-top:22px;">
           <button class="btn" id="againBtn" type="button">Play again</button>
@@ -330,298 +347,214 @@
 
     <footer>
       <p>Companion to <a href="https://neilbeckwith.github.io/rocket-launch-simulator/">Rocket Launch Simulator</a>, the interactive model this quiz is drawn from. Flight numbers describe the simulator's default LOX/RP-1 flight to a 300 km target unless a question says otherwise, and they change when the sliders move.</p>
-      <p>Sources: SpaceX (n.d.); Fédération Aéronautique Internationale (n.d.); Humble, Henry, and Larson (1995); National Oceanic and Atmospheric Administration et al. (1976); Sutton and Biblarz (2017); Wertz, Everett, and Puschell (2011).</p>
+      <p>Sources: SpaceX (n.d.); Fédération Aéronautique Internationale (n.d.); Humble et al. (1995); National Oceanic and Atmospheric Administration et al. (1976); Sutton and Biblarz (2017); Wertz et al. (2011).</p>
+          <p>Rocket Launch Simulator Quiz build 2026-12-24.1. Answer options are shuffled each time you play.</p>
     </footer>
 
     <script>
-      var QUESTIONS = [
-        {
-                "topic": "Liftoff",
-                "q": "On the default flight, what is the liftoff thrust-to-weight ratio, and how does it compare with typical orbital launchers?",
-                "options": [
-                        "1.56, near the top of the typical 1.2–1.6 range",
-                        "1.20, at the bottom of the typical 1.2–1.6 range",
-                        "2.60, well above the typical 1.2–1.6 range",
-                        "5.00, well above the typical 1.2–1.6 range"
-                ],
-                "correct": 0,
-                "explain": "Thrust-to-weight ratio is thrust divided by liftoff weight, and the default flight lifts off at 1.56 with about 7,240 kN of sea-level thrust. Typical orbital launchers lift off between about 1.2 and 1.6: below about 1.2, gravity loss grows quickly, and far above 1.6, max-Q and acceleration loads grow. The 2.60 is the default mixture ratio, and 5.00 is the peak acceleration in g.",
-                "source": "Default flight in the Rocket Launch Simulator; Sutton and Biblarz (2017), propulsion background"
-        },
-        {
-                "topic": "Delta-v budget",
-                "q": "How do the default flight's delta-v capability and delta-v required compare?",
-                "options": [
-                        "Capability 9,946 m/s, required 9,238 m/s",
-                        "Capability 9,238 m/s, required 9,946 m/s",
-                        "Capability 9,400 m/s, required 7,800 m/s",
-                        "Capability 1,052 m/s, required 112 m/s"
-                ],
-                "correct": 0,
-                "explain": "The rocket equation gives the default two-stage vehicle 9,946 m/s of delta-v capability. The flight requires 9,238 m/s: circular speed at the 300 km target plus gravity loss of 1,473 m/s, drag loss of 21 m/s, and steering loss of 15 m/s. Capability exceeds the requirement by about 708 m/s, which is the margin that leaves propellant in the tanks at insertion.",
-                "source": "Default flight in the Rocket Launch Simulator; Sutton and Biblarz (2017); Wertz et al. (2011)"
-        },
-        {
-                "topic": "Flight losses",
-                "q": "Which loss costs the default flight more delta-v, and by how much?",
-                "options": [
-                        "Gravity loss, 1,473 m/s against 21 m/s of drag loss",
-                        "Drag loss, 1,473 m/s against 19 m/s of gravity loss",
-                        "Gravity loss and drag loss, 19 m/s each",
-                        "Drag loss, 9,946 m/s against 9,238 m/s of gravity loss"
-                ],
-                "correct": 0,
-                "explain": "Gravity loss is 1,473 m/s on the default flight, far larger than the drag loss of 21 m/s. Gravity loss builds up while thrust is spent climbing instead of gaining horizontal speed, which is why the gravity turn bends the flight path toward horizontal. Drag loss stays smaller because the vehicle passes through thick air quickly, though a blunt vehicle or a steep, fast climb raises it.",
-                "source": "Default flight in the Rocket Launch Simulator; Wertz et al. (2011)"
-        },
-        {
-                "topic": "Loads: max-Q and acceleration",
-                "q": "Which pair describes the peak loads on the default flight?",
-                "options": [
-                        "Max-Q of 33 kPa at 11 km altitude, and peak acceleration of 4.5 g",
-                        "Max-Q of 45 kPa at 100 km altitude, and peak acceleration of 4.5 g",
-                        "Max-Q of 32 kPa at 300 km altitude, and peak acceleration of 1.56 g",
-                        "Max-Q of 119 kPa at 10 km altitude, and peak acceleration of 9.4 g"
-                ],
-                "correct": 0,
-                "explain": "Max-Q, the peak dynamic pressure, reaches 33 kPa at 11 km altitude, where speed is already high but the air is still thick. That stays under the simulator's warning threshold of 45 kPa, and the engine throttles through a max-Q bucket. Peak acceleration is 4.5 g because the liquid engines throttle to cap acceleration at 4.5 g in this model.",
-                "source": "Default flight in the Rocket Launch Simulator; National Oceanic and Atmospheric Administration et al. (1976), standard atmosphere"
-        },
-        {
-                "topic": "Flight timeline",
-                "q": "On the default flight, when do stage separation and orbit insertion happen?",
-                "options": [
-                        "Separation at T+148 s, insertion at T+1,263 s",
-                        "Separation at T+1,263 s, insertion at T+148 s",
-                        "Separation at T+148 s, insertion at T+300 s",
-                        "Separation at T+100 s, insertion at T+300 s"
-                ],
-                "correct": 0,
-                "explain": "Stage 1 cutoff and separation come at T+148 s, at 83 km altitude and 3,001 m/s. Stage 2 shuts down at T+443 s when predicted apogee reaches the target, coasts to apogee, then circularizes. Insertion is complete at T+1,263 s.",
-                "source": "Default flight and model description in the Rocket Launch Simulator; Wertz et al. (2011)"
-        },
-        {
-                "topic": "Achieved orbit",
-                "q": "The default flight targets a 300 km orbit. What orbit does it achieve, and with how much propellant left?",
-                "options": [
-                        "299 × 301 km, with 5,287 kg of propellant remaining",
-                        "325 × 295 km, with 5,287 kg of propellant remaining",
-                        "300 × 300 km, with 5,287 kg of propellant remaining",
-                        "299 × 301 km, with 432,670 kg of propellant remaining"
-                ],
-                "correct": 0,
-                "explain": "The achieved orbit is 299 × 301 km, perigee by apogee, against the 300 km target, with 5,287 kg of second-stage propellant remaining. Perigee must stay well above the atmosphere for the orbit to persist.",
-                "source": "Default flight in the Rocket Launch Simulator; Wertz et al. (2011)"
-        },
-        {
-                "topic": "Propellant chemistry",
-                "q": "Which propellant combination has the highest specific impulse range in the simulator?",
-                "options": [
-                        "LOX/LH2 (hydrogen), about 420–465 s",
-                        "LOX/CH4 (methane), about 340–380 s",
-                        "LOX/RP-1 (kerosene), about 300–355 s",
-                        "Solid APCP, about 250–300 s"
-                ],
-                "correct": 0,
-                "explain": "Hydrogen and liquid oxygen give the highest specific impulse of any chemical combination in the simulator, about 420–465 s in vacuum, but hydrogen is bulky and deeply cryogenic. Methane sits at about 340–380 s, kerosene at about 300–355 s, and solid APCP at about 250–300 s. Higher specific impulse means more delta-v from every kilogram of propellant.",
-                "source": "Sutton and Biblarz (2017); Humble et al. (1995), as compiled in the Rocket Launch Simulator"
-        },
-        {
-                "topic": "Solid motors",
-                "q": "What can a solid APCP motor not do once it is lit?",
-                "options": [
-                        "Throttle, shut down, or restart",
-                        "Produce thrust without liquid propellant tanks",
-                        "Reach a peak acceleration near burnout",
-                        "Burn a mixture of oxidizer, aluminium fuel, and binder"
-                ],
-                "correct": 0,
-                "explain": "Solid APCP is oxidizer, aluminium fuel, and binder cast into the motor case. It is simple and dense, but once lit it cannot throttle, shut down, or restart, so each solid stage burns to depletion with no precise circularization cutoff. Liquid engines throttle, shut down, coast, and restart for circularization.",
-                "source": "Sutton and Biblarz (2017), as stated in the Rocket Launch Simulator"
-        },
-        {
-                "topic": "Space and orbit",
-                "q": "Where is the Kármán line, and roughly how much delta-v does reaching low Earth orbit take?",
-                "options": [
-                        "100 km; about 9.4 km/s, including about 7.8 km/s of orbital speed plus losses",
-                        "300 km; about 7.8 km/s in total",
-                        "100 km; about 7.8 km/s in total, with no losses",
-                        "12 km; about 9,946 m/s on every flight"
-                ],
-                "correct": 0,
-                "explain": "The Kármán line at 100 km is the conventional boundary of space, well below the default 300 km target orbit. Reaching low Earth orbit takes roughly 9.4 km/s of delta-v: about 7.8 km/s of orbital speed plus gravity, drag, and steering losses. Crossing into space is the easy part; staying there takes the speed. The 10 km is where max-Q occurs on the default flight.",
-                "source": "Fédération Aéronautique Internationale (n.d.); Wertz et al. (2011)"
-        },
-        {
-                "topic": "The model's largest simplification",
-                "q": "What is the simulator's largest simplification, stated in its model section?",
-                "options": [
-                        "Earth rotation, lift, propellant residuals, and stage recovery reserves are not modelled",
-                        "Gravity is constant with altitude and drag coefficient never changes with Mach number",
-                        "Gravity is switched off once the vehicle passes the Kármán line",
-                        "Earth rotation and launch-site latitude are fully modelled"
-                ],
-                "correct": 0,
-                "explain": "The simulator now flies two stages with separation, altitude-varying gravity and specific impulse, and Mach-dependent drag. It still omits Earth rotation, lift, residuals, recovery reserves, and structural flexibility, so the numbers are illustrative, not a design.",
-                "source": "Model section of the Rocket Launch Simulator; Humble et al. (1995), propulsion design background"
-        }
-];
-
+      "use strict";
+      var GATEWAY = "https://quiz-gateway.neil-hm-beckwith.workers.dev";
+      var SITEKEY = "0x4AAAAAAG51sYSUW2Xxl8p5";
+      var APP = "rocket_launch_simulator";
       var LETTERS = ["A", "B", "C", "D"];
+      var state = { sessionToken: null, question: null, nextQuestion: null, score: 0, total: 10, busy: false, complete: false, breakdown: [] };
+      var startToken = null;
+      var startWidget = null;
 
+      function $(id) { return document.getElementById(id); }
       var els = {
-        statusBar: document.getElementById("statusBar"),
-        qCount: document.getElementById("qCount"),
-        scoreVal: document.getElementById("scoreVal"),
-        progressTrack: document.getElementById("progressTrack"),
-        progressFill: document.getElementById("progressFill"),
-        introCard: document.getElementById("introCard"),
-        quizCard: document.getElementById("quizCard"),
-        resultsCard: document.getElementById("resultsCard"),
-        qTopic: document.getElementById("qTopic"),
-        qText: document.getElementById("qText"),
-        options: document.getElementById("options"),
-        feedback: document.getElementById("feedback"),
-        verdict: document.getElementById("verdict"),
-        explain: document.getElementById("explain"),
-        sourceLine: document.getElementById("sourceLine"),
-        nextBtn: document.getElementById("nextBtn"),
-        startBtn: document.getElementById("startBtn"),
-        againBtn: document.getElementById("againBtn"),
-        finalScore: document.getElementById("finalScore"),
-        finalVerdict: document.getElementById("finalVerdict"),
-        finalNote: document.getElementById("finalNote"),
-        breakdown: document.getElementById("breakdown")
+        statusBar: $("statusBar"), qCount: $("qCount"), scoreVal: $("scoreVal"),
+        progressTrack: $("progressTrack"), progressFill: $("progressFill"),
+        introCard: $("introCard"), quizCard: $("quizCard"), resultsCard: $("resultsCard"),
+        qTopic: $("qTopic"), qText: $("qText"), options: $("options"),
+        feedback: $("feedback"), verdict: $("verdict"), explain: $("explain"),
+        sourceLine: $("sourceLine"), nextBtn: $("nextBtn"), startBtn: $("startBtn"),
+        againBtn: $("againBtn"), finalScore: $("finalScore"),
+        finalVerdict: $("finalVerdict"), finalNote: $("finalNote"), breakdown: $("breakdown")
       };
 
-      var state = { deck: [], idx: 0, score: 0, answered: false, history: [] };
-
-      function shuffle(arr) {
-        var a = arr.slice();
-        for (var i = a.length - 1; i > 0; i--) {
-          var j = Math.floor(Math.random() * (i + 1));
-          var t = a[i]; a[i] = a[j]; a[j] = t;
-        }
-        return a;
+      function setStartStatus(text, error) {
+        var el = $("startStatus");
+        el.textContent = text;
+        el.className = "status-line" + (error ? " error" : "");
       }
+      function refreshStart() { els.startBtn.disabled = !startToken || state.busy; }
 
-      function buildDeck() {
-        // Fresh deck each play: question order shuffled, and each
-        // question's four options shuffled independently.
-        return shuffle(QUESTIONS).map(function (item) {
-          var opts = item.options.map(function (text, i) {
-            return { text: text, isCorrect: i === item.correct };
-          });
-          return {
-            topic: item.topic,
-            q: item.q,
-            options: shuffle(opts),
-            correctText: item.options[item.correct],
-            explain: item.explain,
-            source: item.source
-          };
+      function countsText(counts) {
+        if (!counts) return "";
+        var a = counts.attemptsStarted, c = counts.quizzesCompleted;
+        return "All visitors, running total: " + a + (a === 1 ? " attempt" : " attempts") +
+          " started · " + c + (c === 1 ? " quiz" : " quizzes") + " completed";
+      }
+      function renderCounts(counts) {
+        var text = countsText(counts);
+        if (!text) return;
+        ["introCounts", "resultsCounts"].forEach(function (id) {
+          $(id).textContent = text;
+          $(id).hidden = false;
         });
       }
+      function fetchCounts() {
+        fetch(GATEWAY + "/api/quiz/counts?app=" + APP)
+          .then(function (res) { return res.json(); })
+          .then(function (data) { if (data && data.ok) renderCounts(data.counts); })
+          .catch(function () { /* counts chip stays hidden; quiz still runs */ });
+      }
 
-      function updateStatus() {
-        els.qCount.textContent = "Question " + (state.idx + 1) + " of " + state.deck.length;
+      function renderWidget() {
+        if (!window.turnstile) return false;
+        if (startWidget === null) {
+          startWidget = turnstile.render("#startTurnstile", {
+            sitekey: SITEKEY,
+            action: APP + "_start",
+            theme: "auto",
+            callback: function (t) {
+              startToken = t;
+              setStartStatus("Human check passed. Ready when you are.");
+              refreshStart();
+            },
+            "expired-callback": function () {
+              startToken = null;
+              setStartStatus("The human check expired. It is running again.");
+              refreshStart();
+            },
+            "error-callback": function () {
+              startToken = null;
+              setStartStatus("The human check could not load. Check your connection and reload.", true);
+              refreshStart();
+            }
+          });
+        }
+        return true;
+      }
+      function resetWidget() {
+        startToken = null;
+        if (window.turnstile && startWidget !== null) turnstile.reset(startWidget);
+        refreshStart();
+      }
+
+      function api(path, payload) {
+        var headers = { "Content-Type": "application/json" };
+        if (state.sessionToken) headers.Authorization = "Bearer " + state.sessionToken;
+        return fetch(GATEWAY + path, { method: "POST", headers: headers, body: JSON.stringify(payload) })
+          .then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (data) {
+              if (!res.ok) throw new Error(data.message || ("Quiz gateway returned " + res.status + "."));
+              return data;
+            });
+          });
+      }
+
+      function updateStatus(index, answered) {
+        els.qCount.textContent = "Question " + (index + 1) + " of " + state.total;
         els.scoreVal.textContent = state.score;
-        var done = state.idx + (state.answered ? 1 : 0);
-        var pct = Math.round((done / state.deck.length) * 100);
-        els.progressFill.style.width = pct + "%";
+        var done = index + (answered ? 1 : 0);
+        els.progressFill.style.width = Math.round(done / state.total * 100) + "%";
+        els.progressTrack.setAttribute("aria-valuemax", state.total);
         els.progressTrack.setAttribute("aria-valuenow", done);
       }
 
-      function startQuiz() {
-        state.deck = buildDeck();
-        state.idx = 0;
-        state.score = 0;
-        state.history = [];
+      function renderQuestion(question) {
+        state.question = question;
+        state.nextQuestion = null;
         els.introCard.hidden = true;
         els.resultsCard.hidden = true;
         els.quizCard.hidden = false;
         els.statusBar.hidden = false;
-        renderQuestion();
-      }
-
-      function renderQuestion() {
-        var item = state.deck[state.idx];
-        state.answered = false;
-        els.qTopic.textContent = item.topic;
-        els.qText.textContent = item.q;
+        els.qTopic.textContent = question.topic || "";
+        els.qText.textContent = question.q;
         els.feedback.className = "feedback";
         els.nextBtn.hidden = true;
-        els.nextBtn.textContent = state.idx === state.deck.length - 1 ? "See your results" : "Next question";
+        els.nextBtn.textContent = question.index === question.total - 1 ? "See your results" : "Next question";
         els.options.innerHTML = "";
-
-        item.options.forEach(function (opt, i) {
+        question.options.forEach(function (text, idx) {
           var btn = document.createElement("button");
           btn.type = "button";
           btn.className = "opt";
           var letter = document.createElement("span");
           letter.className = "letter";
-          letter.textContent = LETTERS[i];
+          letter.textContent = LETTERS[idx];
           var label = document.createElement("span");
-          label.textContent = opt.text;
+          label.textContent = text;
           var mark = document.createElement("span");
           mark.className = "mark";
           mark.setAttribute("aria-hidden", "true");
           btn.appendChild(letter);
           btn.appendChild(label);
           btn.appendChild(mark);
-          btn.addEventListener("click", function () { answer(btn, opt); });
+          btn.addEventListener("click", function () { answer(idx); });
           els.options.appendChild(btn);
         });
-
-        updateStatus();
+        updateStatus(question.index, false);
         els.quizCard.scrollIntoView({ block: "start" });
       }
 
-      function answer(btn, opt) {
-        if (state.answered) return;
-        state.answered = true;
-        var item = state.deck[state.idx];
-
-        var buttons = els.options.querySelectorAll(".opt");
-        buttons.forEach(function (b, i) {
-          b.disabled = true;
-          var o = item.options[i];
-          var mark = b.querySelector(".mark");
-          if (o.isCorrect) {
-            b.classList.add("is-correct");
-            mark.textContent = "✓";
-          } else if (b === btn) {
-            b.classList.add("is-wrong");
-            mark.textContent = "✕";
-          } else {
-            b.classList.add("is-dim");
-          }
-        });
-
-        if (opt.isCorrect) state.score++;
-        state.history.push({ topic: item.topic, ok: opt.isCorrect, correctText: item.correctText });
-
-        els.feedback.className = "feedback show " + (opt.isCorrect ? "good" : "bad");
-        els.verdict.textContent = opt.isCorrect ? "Correct." : "Not quite. The correct answer is highlighted above.";
-        els.explain.textContent = item.explain;
-        els.sourceLine.innerHTML = "";
-        var bEl = document.createElement("b");
-        bEl.textContent = "Source: ";
-        els.sourceLine.appendChild(bEl);
-        els.sourceLine.appendChild(document.createTextNode(item.source));
-
-        els.nextBtn.hidden = false;
-        updateStatus();
-        els.nextBtn.focus();
+      function startQuiz() {
+        if (!startToken || state.busy) return;
+        state.busy = true;
+        refreshStart();
+        setStartStatus("Starting…");
+        api("/api/quiz/start", { app: APP, turnstileToken: startToken })
+          .then(function (data) {
+            state.sessionToken = data.sessionToken;
+            state.score = data.score;
+            state.total = data.total;
+            state.complete = false;
+            state.breakdown = [];
+            renderCounts(data.counts);
+            renderQuestion(data.question);
+          })
+          .catch(function (err) { setStartStatus(err.message, true); })
+          .finally(function () {
+            state.busy = false;
+            resetWidget();
+          });
       }
 
-      function next() {
-        if (state.idx < state.deck.length - 1) {
-          state.idx++;
-          renderQuestion();
-        } else {
-          showResults();
-        }
+      function answer(optionIndex) {
+        if (state.busy || !state.question) return;
+        state.busy = true;
+        var buttons = els.options.querySelectorAll(".opt");
+        buttons.forEach(function (b) { b.disabled = true; });
+        api("/api/quiz/answer", { questionIndex: state.question.index, optionIndex: optionIndex })
+          .then(function (data) {
+            state.score = data.score;
+            state.complete = data.complete;
+            state.nextQuestion = data.nextQuestion;
+            if (data.breakdown) state.breakdown = data.breakdown;
+            renderCounts(data.counts);
+            buttons.forEach(function (b, index) {
+              var mark = b.querySelector(".mark");
+              if (index === data.correctOptionIndex) {
+                b.classList.add("is-correct");
+                mark.textContent = "✓";
+              } else if (index === optionIndex) {
+                b.classList.add("is-wrong");
+                mark.textContent = "✕";
+              } else {
+                b.classList.add("is-dim");
+              }
+            });
+            els.feedback.className = "feedback show " + (data.correct ? "good" : "bad");
+            els.verdict.textContent = data.correct ? "Correct." : "Answer: " + data.correctText + ".";
+            els.explain.textContent = data.explain;
+            els.sourceLine.innerHTML = "";
+            var bEl = document.createElement("b");
+            bEl.textContent = "Source: ";
+            els.sourceLine.appendChild(bEl);
+            els.sourceLine.appendChild(document.createTextNode(data.source || ""));
+            els.nextBtn.hidden = false;
+            updateStatus(state.question.index, true);
+            els.nextBtn.focus();
+          })
+          .catch(function (err) {
+            els.feedback.className = "feedback show bad";
+            els.verdict.textContent = err.message;
+            els.explain.textContent = "";
+            els.sourceLine.textContent = "";
+            buttons.forEach(function (b) { b.disabled = false; });
+          })
+          .finally(function () { state.busy = false; });
       }
 
       function showResults() {
@@ -630,29 +563,26 @@
         els.qCount.textContent = "Finished";
         els.scoreVal.textContent = state.score;
         els.progressFill.style.width = "100%";
-        els.progressTrack.setAttribute("aria-valuenow", state.deck.length);
+        els.progressTrack.setAttribute("aria-valuenow", state.total);
         els.finalScore.textContent = state.score;
-
-        var s = state.score;
-        var verdict, note;
+        var s = state.score, verdict, note;
         if (s === 10) {
           verdict = "A perfect run.";
-          note = "From liftoff to orbit insertion, every answer in place. Play again and the questions and answers will come in a new order.";
+          note = "From liftoff to orbit insertion, every answer in place. Play again and the answer options will come in a new order.";
         } else if (s >= 8) {
           verdict = "Strong work.";
           note = "You know this launch well. The breakdown below shows the correct answer for anything that tripped you up.";
         } else if (s >= 5) {
           verdict = "A solid start.";
-          note = "You have the shape of the flight. Check the breakdown below for the correct answers, then try again. The order changes every play.";
+          note = "You have the shape of the flight. Check the breakdown below for the correct answers, then try again. The answer order changes every play.";
         } else {
           verdict = "Plenty to pick up here.";
           note = "A launch has a lot of moving parts. The breakdown below gives the correct answer for each question, with the sources in the quiz itself if you play again.";
         }
         els.finalVerdict.textContent = verdict;
         els.finalNote.textContent = note;
-
         els.breakdown.innerHTML = "";
-        state.history.forEach(function (h, i) {
+        state.breakdown.forEach(function (h, i) {
           var row = document.createElement("div");
           row.className = "row";
           var tag = document.createElement("span");
@@ -670,14 +600,37 @@
           row.appendChild(txt);
           els.breakdown.appendChild(row);
         });
-
         els.resultsCard.scrollIntoView({ block: "start" });
         els.againBtn.focus();
       }
 
       els.startBtn.addEventListener("click", startQuiz);
-      els.againBtn.addEventListener("click", startQuiz);
-      els.nextBtn.addEventListener("click", next);
+      els.nextBtn.addEventListener("click", function () {
+        if (state.complete) showResults();
+        else if (state.nextQuestion) renderQuestion(state.nextQuestion);
+      });
+      els.againBtn.addEventListener("click", function () {
+        state.sessionToken = null;
+        state.score = 0;
+        state.complete = false;
+        state.breakdown = [];
+        els.resultsCard.hidden = true;
+        els.statusBar.hidden = true;
+        els.introCard.hidden = false;
+        setStartStatus("Running the human check…");
+        resetWidget();
+        fetchCounts();
+      });
+
+      fetchCounts();
+      var tries = 0;
+      var timer = setInterval(function () {
+        tries++;
+        if (renderWidget() || tries > 50) {
+          clearInterval(timer);
+          if (!window.turnstile) setStartStatus("The human check could not load. Check your connection and reload.", true);
+        }
+      }, 200);
     </script>
   </body>
 </html>

@@ -50,22 +50,33 @@
   .small{color:var(--muted);font-size:.88rem}
   .clock{font-variant-numeric:tabular-nums;color:var(--accent2);font-weight:700}
 </style>
+<style id="wcag-a11y">/* WCAG 2.2 AA shared fixes 2026-12-24: visible focus, skip link, 24px targets, reduced motion */
+:focus-visible{outline:3px solid #d97706!important;outline-offset:2px}
+.skip-link{position:absolute;left:-9999px;top:0;background:#111827;color:#fff;padding:.6rem 1rem;z-index:999;border-radius:0 0 8px 0}
+.skip-link:focus{left:0;color:#fff}
+button{min-height:24px;min-width:24px}
+input[type=checkbox],input[type=radio]{width:24px;height:24px;flex:none}
+input[type=range]{min-height:24px}
+.backlink{display:inline-block;padding:.35rem 0}
+a[href$="quiz.html"]{display:inline-block;padding:.3rem 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
 </head>
-<body>
+<body><a class="skip-link" href="#main">Skip to main content</a>
 <header>
   <h1>Rocket Launch Simulator</h1>
   <p class="sub">An illustrative, interactive model of an orbital rocket launch: propulsion chemistry, vehicle masses, gravity turn, drag, and orbit insertion.</p>
   <a class="quizlink" href="quiz.html">Take the quiz</a>
   <div class="disclaimer"><strong>Educational model only.</strong> This simulator is for learning how the variables interact. It is not a design, guidance, or flight tool, and its simplifications are stated in the model section below.</div>
 </header>
-<main>
+<main id="main" tabindex="-1">
   <section>
     <h2>The flight</h2>
-    <canvas id="scene" width="880" height="560" aria-label="Animated launch scene" style="touch-action:none"></canvas>
+    <canvas id="scene" width="880" height="560" role="img" aria-label="Animated launch scene showing the rocket trajectory. Altitude, velocity and flight status are given as text readouts in the simulator controls." style="touch-action:none">Animated launch scene. Flight readouts are given as text.</canvas>
     <div class="controls">
       <button id="view3dBtn" class="primary">3D view</button>
       <button id="view2dBtn">2D view</button>
-      <label><input type="checkbox" id="followChk" checked style="width:auto"> Auto-follow rocket</label>
+      <label><input type="checkbox" id="followChk" checked> Auto-follow rocket</label>
       <span class="small" id="camHint">Drag on the scene to orbit the camera.</span>
     </div>
     <div class="controls">
@@ -84,7 +95,7 @@
     </div>
     <div class="verdict" id="verdict"></div>
     <h3>Altitude and velocity against time</h3>
-    <canvas id="chart" width="880" height="330" aria-label="Altitude and velocity chart"></canvas>
+    <canvas id="chart" width="880" height="330" role="img" aria-label="Chart of altitude and velocity over flight time. Current altitude and velocity are given as text readouts in the simulator controls.">Altitude and velocity chart. Current values are given as text readouts.</canvas>
     <p class="small">Orange: altitude (km, left axis). Blue: speed (km/s, right axis). The marker follows the animation. The full curves recompute whenever a slider moves, because the flight is integrated live from the equations below.</p>
   </section>
 
@@ -306,7 +317,7 @@ function buildSliders(){
     wrap.className = "slider-row";
     wrap.innerHTML = `<div class="slider-head"><label for="sl-${s.id}">${s.label}</label>
       <span><span class="val" id="val-${s.id}"></span>
-      <button class="info-btn" id="info-${s.id}" aria-label="About ${s.label}">?</button></span></div>
+      <button class="info-btn" id="info-${s.id}" aria-label="? About ${s.label}">?</button></span></div>
       <input type="range" id="sl-${s.id}" min="${s.min}" max="${s.max}" step="${s.step}" value="${s.def}">
       <div class="range-lab"><span>${s.min} ${s.unit}</span><span>${s.max} ${s.unit}</span></div>
       <div class="note" id="note-${s.id}"></div>`;
